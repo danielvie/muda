@@ -66,7 +66,9 @@ O PRICE+ mostra primeiro as duas estratégias abertas, com os indicadores nesta 
 
 Entender os valores reúne a composição dos totais, os rendimentos usados e o total pago incluindo rendimentos, recolhidos inicialmente. Comparação no mês da amortização reúne o cruzamento, desembolso bruto na data, dívida, investimentos, FGTS e a conclusão patrimonial, também recolhida. Regras das estratégias preserva as hipóteses de orçamento e a ordem dos eventos.
 
-A ordem dos painéis é SAC, PRICE e, ao final, PRICE+. SAC e PRICE permanecem como referências separadas, abertas e empilhadas. Sua tabela anual não representa as duas estratégias do PRICE+.
+O Duelo mostra duas estratégias à escolha, com total do bolso + FGTS e prazo até quitar para cada cenário. Começa com as duas estratégias PRICE+. O Duelo calcula com e sem FGTS independentemente da caixa que aplica o FGTS à simulação principal e aos detalhes. Sem salário, a projeção com FGTS fica pendente; sem rentabilidade, apenas a estratégia que investe fica pendente por falta de taxa. As duas opções padrão não usam amortização extra do bolso.
+
+As configurações de FGTS e rentabilidade ficam recolhidas. Em “Ver detalhes de todas as estratégias”, SAC e PRICE permanecem como referências separadas, seguidas de PRICE+. A tabela anual das referências não representa as duas estratégias do PRICE+.
 
 ## Memória e exportação
 

@@ -5,10 +5,29 @@ import { parseInvestmentRate, type AmortizationComparison, type PayoffSummary } 
 type Props = {
   comparison: AmortizationComparison | null;
   includeFgts: boolean;
+};
+
+type InvestmentRateProps = {
   investmentRate: string;
   storageError: string | null;
   onRateChange: (value: string) => void;
 };
+
+export function InvestmentRateField({ investmentRate, storageError, onRateChange }: InvestmentRateProps) {
+  const id = useId();
+  const invalid = !!investmentRate.trim() && parseInvestmentRate(investmentRate) === null;
+  return <div className="comparison-investment-input">
+    <div className="comparison-fields">
+      <label htmlFor={`${id}-rate`}>Rentabilidade para investir e amortizar depois
+        <div><input id={`${id}-rate`} type="text" inputMode="decimal" autoComplete="off" value={investmentRate}
+          placeholder="Informe a taxa anual" aria-invalid={invalid || undefined} aria-describedby={`${id}-rate-help ${id}-storage`}
+          onChange={event => onRateChange(event.currentTarget.value)} /><span>% a.a.</span></div>
+      </label>
+    </div>
+    <p id={`${id}-rate-help`} className="comparison-note" role={invalid ? "alert" : undefined}>{invalid ? "Informe uma taxa anual entre 0% e 100%." : "Retorno anual líquido estimado, após impostos e taxas. Aceita 0%. Amortizar todo mês não precisa desta taxa."}</p>
+    <p id={`${id}-storage`} className="comparison-note" role={storageError ? "alert" : undefined}>{storageError ?? "Taxas válidas são salvas automaticamente neste navegador. Apagar o campo remove a taxa salva."}</p>
+  </div>;
+}
 
 function PayoffFigures({ payoff }: { payoff: PayoffSummary }) {
   return <>
@@ -39,9 +58,8 @@ function PayoffDetails({ payoff }: { payoff: PayoffSummary }) {
   </dl>;
 }
 
-export default function AmortizationComparisonPanel({ comparison, includeFgts, investmentRate, storageError, onRateChange }: Props) {
+export default function AmortizationComparisonPanel({ comparison, includeFgts }: Props) {
   const id = useId();
-  const invalid = !!investmentRate.trim() && parseInvestmentRate(investmentRate) === null;
   const ready = comparison?.status === "ready" ? comparison : null;
   const available = comparison?.status === "ready" || comparison?.status === "needs-rate" ? comparison : null;
   const strategies = [
@@ -67,7 +85,7 @@ export default function AmortizationComparisonPanel({ comparison, includeFgts, i
       {strategies.map(({ key, name, description, payoff }) => <article className="comparison-strategy price-plus-strategy" key={key} aria-labelledby={`${id}-${key}`}>
         <header><h4 id={`${id}-${key}`}>{name}</h4><p>{description}</p></header>
         {payoff ? <PayoffFigures payoff={payoff} />
-          : <p className="comparison-note" role="status">{empty ?? (key === "invest" && !ready ? "Informe a rentabilidade abaixo para calcular esta estratégia." : available ? "Quitação não ocorre no prazo simulado. Não há total até quitar." : "Aguardando os dados do financiamento.")}</p>}
+          : <p className="comparison-note" role="status">{empty ?? (key === "invest" && !ready ? "Informe a rentabilidade nas configurações para calcular esta estratégia." : available ? "Quitação não ocorre no prazo simulado. Não há total até quitar." : "Aguardando os dados do financiamento.")}</p>}
       </article>)}
     </div>
     {totalDifference !== null && monthDifference !== null && <div className="price-plus-differences comparison-note" aria-label="Diferenças até quitar">
@@ -79,17 +97,6 @@ export default function AmortizationComparisonPanel({ comparison, includeFgts, i
     </div>}
     <div className="price-plus-assumptions">
       <p className="comparison-note">Orçamento mensal inicial: <strong>{available ? brl(available.budgets[0]) : "Não disponível"}</strong> · FGTS {includeFgts ? "ligado" : "desligado"}</p>
-      <div className="comparison-investment-input">
-        <div className="comparison-fields">
-          <label htmlFor={`${id}-rate`}>Rentabilidade para investir e amortizar depois
-            <div><input id={`${id}-rate`} type="text" inputMode="decimal" autoComplete="off" value={investmentRate}
-              placeholder="Informe a taxa anual" aria-invalid={invalid || undefined} aria-describedby={`${id}-rate-help ${id}-storage`}
-              onChange={event => onRateChange(event.currentTarget.value)} /><span>% a.a.</span></div>
-          </label>
-        </div>
-        <p id={`${id}-rate-help`} className="comparison-note" role={invalid ? "alert" : undefined}>{invalid ? "Informe uma taxa anual entre 0% e 100%." : "Retorno anual líquido estimado, após impostos e taxas. Aceita 0%. Amortizar todo mês não precisa desta taxa."}</p>
-        <p id={`${id}-storage`} className="comparison-note" role={storageError ? "alert" : undefined}>{storageError ?? "Taxas válidas são salvas automaticamente neste navegador. Apagar o campo remove a taxa salva."}</p>
-      </div>
     </div>
     <p className="comparison-note">Estimativa sem TR, seguros, tarifas e custos de compra e posse. O total não é o custo completo de ter o apartamento. A rentabilidade futura não é garantida.</p>
     <details className="comparison-details">

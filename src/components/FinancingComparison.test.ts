@@ -33,8 +33,15 @@ function cards(html: string) {
   return [...html.matchAll(/<article class="comparison-strategy[^"\n]*"[^>]*>(.*?)<\/article>/gs)].map(match => match[1]);
 }
 
-test("one merged decision panel contains both open strategies, with SAC and PRICE remaining as references", () => {
+test("the Duel is the only open comparison; SAC, PRICE and PRICE+ details remain available", () => {
   const html = render();
+  const overview = html.slice(0, html.indexOf("<details"));
+  assert.match(overview, /Duelo de financiamento/);
+  const selects = [...overview.matchAll(/<select>(.*?)<\/select>/gs)];
+  assert.equal(selects.length, 2);
+  assert.match(selects[0][1], /selected="">PRICE: amortizar todo mês/);
+  assert.match(selects[1][1], /selected="">PRICE: investir e amortizar/);
+  assert.ok(html.indexOf("Ver detalhes de todas as estratégias") < html.indexOf('class="comparison-references"'));
   assert.equal((html.match(/class="amortization-comparison"/g) ?? []).length, 1);
   const panels = cards(html);
   assert.equal(panels.length, 4);
@@ -50,7 +57,7 @@ test("a missing or invalid rate keeps monthly payoff visible, without inventing 
   const missing = render();
   assert.match(cards(missing)[2], /Saiu do seu bolso/);
   assert.match(cards(missing)[2], /Tempo para quitar/);
-  assert.match(cards(missing)[3], /Informe a rentabilidade abaixo/);
+  assert.match(cards(missing)[3], /Informe a rentabilidade nas configurações/);
   assert.doesNotMatch(cards(missing)[3], /Saiu do seu bolso/);
   assert.doesNotMatch(missing, /deixa a posição financeira|menos do bolso \+ FGTS/);
   const invalid = render({ investmentRate: "-1" });
@@ -109,13 +116,27 @@ test("reference totals preserve original SAC and PRICE loans in both FGTS modes"
   }
 });
 
-test("FGTS controls can be disabled without losing assumptions or the merged scenarios", () => {
-  const before = structuredClone(comparisonFixture.state);
-  const html = render({ includeFgts: false });
-  assert.match(html, /foram preservados/);
-  assert.doesNotMatch(html, /type="number"|placeholder="Informe o salário"|Detalhes da projeção FGTS/);
-  assert.equal(cards(html).length, 4);
-  assert.deepEqual(comparisonFixture.state, before);
+test("Duel keeps both FGTS scenarios when FGTS is off in the main simulation", () => {
+  const state = comparisonFixture.state;
+  const rate = 8;
+  const projections = [false, true].map(enabled => compareAmortization(state, enabled, rate));
+  const overview = (includeFgts: boolean) => render({ includeFgts, investmentRate: String(rate), scenario: calculateSacPriceScenario(state, includeFgts) }).split("<details")[0];
+  const html = overview(false);
+  assert.equal(html, overview(true));
+  for (const comparison of projections) {
+    assert.ok(comparison.status === "ready");
+    for (const strategy of [comparison.amortize, comparison.invest]) {
+      const payoff = strategy.payoff!;
+      assert.ok(html.includes(brl(payoff.cashApplied + payoff.fgtsUsed)));
+    }
+  }
+});
+
+test("Duel leaves with-FGTS figures and investment results pending until configured", () => {
+  const html = render({ state: { ...comparisonFixture.state, fgtsSalary: 0 } }).split("<details")[0];
+  assert.equal((html.match(/Informe o salário nas configurações/g) ?? []).length, 2);
+  assert.equal((html.match(/Informe a rentabilidade nas configurações/g) ?? []).length, 1);
+  assert.equal((html.match(/Quita em/g) ?? []).length, 1);
 });
 
 test("salary is masked and read-only when loaded hidden; its monthly FGTS estimate is not exposed", () => {
@@ -160,7 +181,7 @@ test("reference details start collapsed and preserve model limitations", () => {
   assert.match(html, /Não representa as estratégias de amortizar mensalmente/);
 });
 
-test("PRICE+ shows payoff totals before inputs and keeps crossing and composition collapsed", () => {
+test("PRICE+ retains payoff totals and keeps crossing and composition collapsed", () => {
   const comparison = compareAmortization(comparisonFixture.state, true, 14);
   const html = render({ investmentRate: "14", amortizationComparison: comparison });
   const panel = html.slice(html.indexOf('<section class="amortization-comparison"'));
@@ -169,7 +190,8 @@ test("PRICE+ shows payoff totals before inputs and keeps crossing and compositio
   assert.match(overview, /Projeção até a quitação de cada estratégia/);
   assert.match(overview, /Não é um histórico/);
   assert.match(overview, /Estimativa sem TR, seguros, tarifas e custos de compra e posse/);
-  assert.ok(overview.indexOf("Tempo para quitar") < overview.indexOf('placeholder="Informe a taxa anual"'));
+  assert.doesNotMatch(panel, /placeholder="Informe a taxa anual"/);
+  assert.ok(html.indexOf("Configurar FGTS e rentabilidade") < html.indexOf('placeholder="Informe a taxa anual"'));
   assert.doesNotMatch(overview, /Dívida após as amortizações|FGTS remanescente|Posição financeira|Comparação no mês \d/);
   assert.match(panel, /<summary>Entender os valores<\/summary>/);
   assert.match(panel, /<summary>Comparação no mês da amortização<\/summary>/);
