@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import FinanceVsInvest from "./FinanceVsInvest.tsx";
+import FinancingScenariosComparison from "./FinancingScenariosComparison.tsx";
 import { calculate, calculateSacPriceScenario, type Calculation } from "../financingProjection.ts";
 import { buildFinancingDetailRows } from "../financingDetails.ts";
 import FinancingPanel from "./FinancingPanel.tsx";
@@ -25,8 +25,19 @@ import { readFgtsPreferences, saveFgtsPreferences, clearSavedFgtsSalary, type Fg
 import SimulationExportPanel from "./SimulationExportPanel.tsx";
 import type { ProgramInputs } from "../simulationExport.ts";
 import { useMemory } from "../memory.tsx";
-import type { FinanceVsInvestFields } from "../financeVsInvestProjection.ts";
-import { readFinanceVsInvestFields, saveFinanceVsInvestFields } from "../financeVsInvestPreferences.ts";
+import { readFinanceVsInvestFields } from "../financeVsInvestPreferences.ts";
+import {
+  createScenarioSnapshot,
+  type AmortizationStrategy,
+  type FinancingScenario,
+} from "../financingScenarios.ts";
+import {
+  addFinancingScenario,
+  clearFinancingScenarios,
+  readFinancingScenarios,
+  removeFinancingScenario,
+  renameFinancingScenario,
+} from "../financingScenarioPreferences.ts";
 import {
   buildFgtsComparisonFromCalculations,
   FGTS_USE_INTERVAL_MONTHS,
@@ -92,6 +103,11 @@ type LayoutProps = {
   loadStudy: (id: number) => void;
   removeStudy: (id: number) => void;
   clearStudies: () => void;
+  amortizationStrategy: AmortizationStrategy;
+  onAmortizationStrategyChange: (strategy: AmortizationStrategy) => void;
+  scenarioCount: number;
+  onAddToComparison: () => { ok: true; name: string } | { ok: false; error: string };
+  onOpenComparison: () => void;
 };
 
 type SliderSpec = {
@@ -973,9 +989,11 @@ function Heading({
 function EnvironmentTabs({
   value,
   onChange,
+  scenarioCount,
 }: {
   value: Environment;
   onChange: (value: Environment) => void;
+  scenarioCount: number;
 }) {
   return (
     <nav
@@ -1008,7 +1026,7 @@ function EnvironmentTabs({
         className={`min-h-9 flex-1 rounded-[7px] border-0 bg-transparent text-(--lp-muted) text-[10px] font-black focus-visible:outline-2 focus-visible:outline-(--lp-accent) focus-visible:outline-offset-2 ${value === "comparison" ? "bg-(--lp-tab-comparison)! text-(--lp-accent-ink)!" : ""}`}
         onClick={() => onChange("comparison")}
       >
-        Comparar
+        {scenarioCount > 0 ? `Comparar (${scenarioCount})` : "Comparar"}
       </button>
     </nav>
   );
@@ -1017,14 +1035,16 @@ function EnvironmentTabs({
 function WorkspaceHeader({
   environment,
   onChange,
+  scenarioCount,
 }: {
   environment: Environment;
   onChange: (value: Environment) => void;
+  scenarioCount: number;
 }) {
   const caption = environment === "investment"
     ? "investimento de renda fixa"
     : environment === "comparison"
-      ? "financiar vs investir"
+      ? "cenários de financiamento"
       : "financiamento";
   const action = environment === "investment"
     ? <span className="text-(--lp-accent) font-mono text-[8px] font-black tracking-[.08em]">RENDA FIXA</span>
@@ -1037,7 +1057,7 @@ function WorkspaceHeader({
       data-environment={environment}
       className="sticky top-0 z-30 isolate border-b border-(--lp-line) bg-(--lp-paper)"
     >
-      <EnvironmentTabs value={environment} onChange={onChange} />
+      <EnvironmentTabs value={environment} onChange={onChange} scenarioCount={scenarioCount} />
       <TopBar caption={caption} action={action} />
     </header>
   );
@@ -1066,27 +1086,44 @@ function InvestmentEnvironment() {
   );
 }
 
-function ComparisonEnvironment({ fields, onFieldsChange, financingState }: {
-  fields: FinanceVsInvestFields;
-  onFieldsChange: (fields: FinanceVsInvestFields) => void;
-  financingState: FinancingState;
+function ComparisonEnvironment({
+  scenarios,
+  storageError,
+  onRenameScenario,
+  onRemoveScenario,
+  onClearScenarios,
+  onGoToSimulator,
+}: {
+  scenarios: readonly FinancingScenario[];
+  storageError: string | null;
+  onRenameScenario: (id: string, name: string) => { ok: boolean; error?: string };
+  onRemoveScenario: (id: string) => void;
+  onClearScenarios: () => void;
+  onGoToSimulator: () => void;
 }) {
   return (
     <div data-environment="comparison" className="min-h-[calc(100vh-99px)] bg-(--lp-bg) text-(--lp-ink)">
-      <main className="mx-auto w-[calc(100%-24px)] max-w-170 pt-4.5 pb-15 min-[700px]:w-[calc(100%-48px)] min-[700px]:pt-7 max-[420px]:w-[calc(100%-18px)]">
+      <main className="mx-auto w-[calc(100%-24px)] max-w-240 pt-4.5 pb-15 min-[700px]:w-[calc(100%-48px)] min-[700px]:pt-7 max-[420px]:w-[calc(100%-18px)]">
         <Heading
-          kicker="COMPARAR ESTRATÉGIAS"
+          kicker="COMPARAR CENÁRIOS"
           title={
             <>
-              Financiar
+              Qual financiamento
               <br />
-              ou investir?
+              compensa mais?
             </>
           }
-          description="Coloque as duas estratégias lado a lado e veja patrimônio, fluxo mensal e ponto de virada."
+          description="Compare seus cenários salvos lado a lado: total do bolso, parcelas, juros, prazo até quitar e uso do FGTS."
         />
         <section className="pane">
-          <FinanceVsInvest fields={fields} onFieldsChange={onFieldsChange} financingState={financingState} />
+          <FinancingScenariosComparison
+            scenarios={scenarios}
+            storageError={storageError}
+            onRenameScenario={onRenameScenario}
+            onRemoveScenario={onRemoveScenario}
+            onClearScenarios={onClearScenarios}
+            onGoToSimulator={onGoToSimulator}
+          />
         </section>
       </main>
     </div>
@@ -1180,11 +1217,10 @@ function persistStudies(studies: Study[]) {
 
 export default function FinancingWorkspace() {
   const { fields: investmentFields } = useMemory();
-  const [financeVsInvestFields, setFinanceVsInvestFields] = useState(readFinanceVsInvestFields);
-  const onFinanceVsInvestFieldsChange = (fields: FinanceVsInvestFields) => {
-    setFinanceVsInvestFields(fields);
-    saveFinanceVsInvestFields(fields);
-  };
+  const [financeVsInvestFields] = useState(readFinanceVsInvestFields);
+  const [scenarios, setScenarios] = useState<FinancingScenario[]>(readFinancingScenarios);
+  const [scenarioStorageError, setScenarioStorageError] = useState<string | null>(null);
+  const [amortizationStrategy, setAmortizationStrategy] = useState<AmortizationStrategy>("standard");
   const [rangePreferences, setRangePreferences] = useState<RangePreferences>(readRangePreferences);
   const [controlRanges, setControlRanges] = useState<ControlRanges>(() => resolveRangePreferences(rangePreferences));
   const [environment, setEnvironment] = useState<Environment>(readEnvironmentPreference);
@@ -1243,6 +1279,7 @@ export default function FinancingWorkspace() {
   );
   const update = useCallback((patch: Partial<FinancingState>) => {
     setState(previous => updateFinancing(previous, patch, false));
+    if (patch.method === "SAC") setAmortizationStrategy("standard");
     if (patch.method === "SAC" || patch.method === "PRICE") rememberMethod(patch.method);
     const preferences: FgtsPreferences = {};
     for (const field of ["fgtsSalary", "fgtsSalaryGrowth"] as const) {
@@ -1334,6 +1371,56 @@ export default function FinancingWorkspace() {
     persistStudies(studies);
   }, [studies]);
 
+  const effectiveStrategy: AmortizationStrategy = state.method === "PRICE" ? amortizationStrategy : "standard";
+  const onAddToComparison = useCallback((): { ok: true; name: string } | { ok: false; error: string } => {
+    const snapshot = createScenarioSnapshot({
+      state,
+      includeFgts,
+      amortizationStrategy: effectiveStrategy,
+      investmentRate: parseInvestmentRate(investmentRate),
+      existingNames: scenarios.map(scenario => scenario.name),
+    });
+    if (!snapshot.ok) return snapshot;
+    const persisted = addFinancingScenario(snapshot.scenario);
+    if (!persisted.ok) {
+      setScenarioStorageError(persisted.error);
+      return { ok: false, error: persisted.error };
+    }
+    setScenarios(persisted.scenarios);
+    setScenarioStorageError(null);
+    return { ok: true, name: snapshot.scenario.name };
+  }, [state, includeFgts, effectiveStrategy, investmentRate, scenarios]);
+
+  const onRenameScenario = useCallback((id: string, name: string) => {
+    const result = renameFinancingScenario(id, name);
+    if (result.ok) {
+      setScenarios(result.scenarios);
+      setScenarioStorageError(null);
+      return { ok: true };
+    }
+    return { ok: false, error: result.error };
+  }, []);
+
+  const onRemoveScenario = useCallback((id: string) => {
+    const result = removeFinancingScenario(id);
+    if (result.ok) {
+      setScenarios(result.scenarios);
+      setScenarioStorageError(null);
+    } else {
+      setScenarioStorageError(result.error);
+    }
+  }, []);
+
+  const onClearScenarios = useCallback(() => {
+    const result = clearFinancingScenarios();
+    if (result.ok) {
+      setScenarios(result.scenarios);
+      setScenarioStorageError(null);
+    } else {
+      setScenarioStorageError(result.error);
+    }
+  }, []);
+
   const props: LayoutProps = {
     salaryHidden,
     onToggleSalaryVisibility: () => setSalaryHidden(previous => !previous),
@@ -1372,19 +1459,31 @@ export default function FinancingWorkspace() {
     loadStudy,
     removeStudy,
     clearStudies,
+    amortizationStrategy: effectiveStrategy,
+    onAmortizationStrategyChange: setAmortizationStrategy,
+    scenarioCount: scenarios.length,
+    onAddToComparison,
+    onOpenComparison: () => onEnvironmentChange("comparison"),
   };
   return (
     <div
       className={`financing-workspace palette-c min-h-screen${environment !== "financing" ? " financing-workspace-secondary" : ""}`}
     >
-      <WorkspaceHeader environment={environment} onChange={onEnvironmentChange} />
+      <WorkspaceHeader environment={environment} onChange={onEnvironmentChange} scenarioCount={scenarios.length} />
       {environmentMemoryError && <p className="mx-auto max-w-170 px-4 py-2 text-sm" role="alert">{environmentMemoryError}</p>}
       {environment === "financing" ? (
         <FinancingView props={props} />
       ) : environment === "investment" ? (
         <InvestmentEnvironment />
       ) : (
-        <ComparisonEnvironment fields={financeVsInvestFields} onFieldsChange={onFinanceVsInvestFieldsChange} financingState={state} />
+        <ComparisonEnvironment
+          scenarios={scenarios}
+          storageError={scenarioStorageError}
+          onRenameScenario={onRenameScenario}
+          onRemoveScenario={onRemoveScenario}
+          onClearScenarios={onClearScenarios}
+          onGoToSimulator={() => onEnvironmentChange("financing")}
+        />
       )}
     </div>
   );

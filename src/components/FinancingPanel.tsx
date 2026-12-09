@@ -7,6 +7,7 @@ import FinancingRangePreferences from "./FinancingRangePreferences.tsx";
 import FinancingValuePreference from "./FinancingValuePreference.tsx";
 import type { ValuePreferences, ValuePreferenceResult } from "../financingValuePreferences.ts";
 import { resolveRangePreferences, type RangePreferences, type PreferenceResult } from "../financingRangePreferences.ts";
+import type { AmortizationStrategy } from "../financingScenarios.ts";
 import "./FinancingPanel.css";
 
 type Props = {
@@ -25,6 +26,11 @@ type Props = {
   ranges: ControlRanges;
   onRangeChange: (field: FinancingField, bounds: Bounds) => void;
   saveStudy: () => void;
+  amortizationStrategy: AmortizationStrategy;
+  onAmortizationStrategyChange: (strategy: AmortizationStrategy) => void;
+  scenarioCount: number;
+  onAddToComparison: () => { ok: true; name: string } | { ok: false; error: string };
+  onOpenComparison: () => void;
 };
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 function fieldValue(key: FinancingField, state: FinancingState) { return key === "termMonths" ? state.termMonths / 12 : state[key]; }
@@ -52,7 +58,11 @@ export default function FinancingPanel(props: Props) {
   const { state, result, includeFgts, update } = props;
   const [selected, setSelected] = useState<FinancingField>("property");
   const [savedState, setSavedState] = useState<FinancingState | null>(null);
+  const [comparisonFeedback, setComparisonFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const [showPaymentInfo, setShowPaymentInfo] = useState(false);
+  useEffect(() => {
+    setComparisonFeedback(null);
+  }, [state, includeFgts, props.amortizationStrategy]);
   const field = FINANCING_FIELDS.find(candidate => candidate.key === selected)!;
   const spec = controlSpec(selected, state, false);
   const bounds = normalizeControlRange(props.ranges[selected], spec);
@@ -107,6 +117,63 @@ export default function FinancingPanel(props: Props) {
           </div>
           <span className="fc-save-status" role="status">{savedState === state ? "Adicionado aos estudos." : ""}</span>
           {props.methodMemoryError && <p className="fc-method-error" role="alert">{props.methodMemoryError}</p>}
+        </div>
+        <div className="fc-comparison-actions">
+          {state.method === "PRICE" && (
+            <div className="fc-strategy-row" role="group" aria-label="Estratégia de amortização para comparação">
+              <span>Estratégia:</span>
+              <div className="fc-strategy-pills">
+                {([
+                  ["standard", "Padrão"],
+                  ["monthly", "Amortizar mensal"],
+                  ["crossing", "Acumular no cruzamento"],
+                ] as const).map(([strategyKey, label]) => (
+                  <button
+                    type="button"
+                    key={strategyKey}
+                    className="fc-strategy-pill"
+                    aria-pressed={props.amortizationStrategy === strategyKey}
+                    onClick={() => props.onAmortizationStrategyChange(strategyKey)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="fc-comparison-cta">
+            <button
+              type="button"
+              className="fc-add-comparison"
+              onClick={() => {
+                const outcome = props.onAddToComparison();
+                setComparisonFeedback(
+                  outcome.ok
+                    ? { ok: true, message: `Adicionado à comparação: ${outcome.name}` }
+                    : { ok: false, message: outcome.error },
+                );
+              }}
+            >
+              Adicionar à comparação
+            </button>
+            {props.scenarioCount > 0 && (
+              <button
+                type="button"
+                className="fc-open-comparison"
+                onClick={props.onOpenComparison}
+              >
+                Ver comparação ({props.scenarioCount}) →
+              </button>
+            )}
+          </div>
+          {comparisonFeedback && (
+            <p
+              className={`fc-comparison-feedback${comparisonFeedback.ok ? "" : " fc-comparison-feedback-error"}`}
+              role={comparisonFeedback.ok ? "status" : "alert"}
+            >
+              {comparisonFeedback.message}
+            </p>
+          )}
         </div>
       </div>
       <div className="fc-card-body">

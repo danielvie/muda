@@ -55,3 +55,9 @@
 - [x] Re-run checks after input formatting
 - [x] Differentiate chart line colors in FinanceVsInvest
 - [x] Re-run checks after chart color fix
+- [x] Implement financing scenario snapshot, comparison metrics and summary logic
+- [x] Implement financing scenario localStorage persistence (*Preferences pattern)
+- [x] Build FinancingScenariosComparison UI (summary, clean table, highlights, rename/remove, empty state)
+- [x] Add "Adicionar à comparação" button to financing simulator and update Comparação tab
+- [x] Add unit tests for scenarios, persistence and UI and register in package.json
+- [x] Run npm test, npm run check and npm run build
