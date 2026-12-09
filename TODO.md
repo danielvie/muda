@@ -61,3 +61,9 @@
 - [x] Add "Adicionar à comparação" button to financing simulator and update Comparação tab
 - [x] Add unit tests for scenarios, persistence and UI and register in package.json
 - [x] Run npm test, npm run check and npm run build
+- [x] Add inline strategy switching, recalculation, customName tracking, duplicateScenario and metric ranking in financingScenarios.ts
+- [x] Add v1-to-v2 scenario persistence migration and update/duplicate persistence in financingScenarioPreferences.ts
+- [x] Wire strategy switching, duplication and default investment rate in FinancingWorkspace.tsx
+- [x] Build mobile-first comparison layout (cards + per-metric ranking, >=44px touch targets, no mobile table) and inline strategy controls in FinancingScenariosComparison
+- [x] Add unit tests for strategy switching, duplication, recalculation, v1 migration and mobile/desktop UI
+- [x] Run npm test, npm run check and npm run build

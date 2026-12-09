@@ -28,8 +28,11 @@ import { useMemory } from "../memory.tsx";
 import { readFinanceVsInvestFields } from "../financeVsInvestPreferences.ts";
 import {
   createScenarioSnapshot,
+  duplicateScenario,
+  updateScenarioStrategy,
   type AmortizationStrategy,
   type FinancingScenario,
+  type ScenarioStrategyPatch,
 } from "../financingScenarios.ts";
 import {
   addFinancingScenario,
@@ -37,6 +40,7 @@ import {
   readFinancingScenarios,
   removeFinancingScenario,
   renameFinancingScenario,
+  updateFinancingScenario,
 } from "../financingScenarioPreferences.ts";
 import {
   buildFgtsComparisonFromCalculations,
@@ -1089,6 +1093,9 @@ function InvestmentEnvironment() {
 function ComparisonEnvironment({
   scenarios,
   storageError,
+  defaultInvestmentRate,
+  onUpdateScenarioStrategy,
+  onDuplicateScenario,
   onRenameScenario,
   onRemoveScenario,
   onClearScenarios,
@@ -1096,6 +1103,9 @@ function ComparisonEnvironment({
 }: {
   scenarios: readonly FinancingScenario[];
   storageError: string | null;
+  defaultInvestmentRate: number | null;
+  onUpdateScenarioStrategy: (id: string, patch: ScenarioStrategyPatch) => { ok: boolean; error?: string };
+  onDuplicateScenario: (id: string) => { ok: boolean; error?: string };
   onRenameScenario: (id: string, name: string) => { ok: boolean; error?: string };
   onRemoveScenario: (id: string) => void;
   onClearScenarios: () => void;
@@ -1113,12 +1123,15 @@ function ComparisonEnvironment({
               compensa mais?
             </>
           }
-          description="Compare seus cenários salvos lado a lado: total do bolso, parcelas, juros, prazo até quitar e uso do FGTS."
+          description="Compare seus cenários salvos, teste outras estratégias de amortização ou FGTS direto na comparação e veja qual compensa mais."
         />
         <section className="pane">
           <FinancingScenariosComparison
             scenarios={scenarios}
             storageError={storageError}
+            defaultInvestmentRate={defaultInvestmentRate}
+            onUpdateScenarioStrategy={onUpdateScenarioStrategy}
+            onDuplicateScenario={onDuplicateScenario}
             onRenameScenario={onRenameScenario}
             onRemoveScenario={onRemoveScenario}
             onClearScenarios={onClearScenarios}
@@ -1391,6 +1404,44 @@ export default function FinancingWorkspace() {
     return { ok: true, name: snapshot.scenario.name };
   }, [state, includeFgts, effectiveStrategy, investmentRate, scenarios]);
 
+  const parsedInvestmentRate = useMemo(() => parseInvestmentRate(investmentRate), [investmentRate]);
+
+  const onUpdateScenarioStrategy = useCallback((
+    id: string,
+    patch: ScenarioStrategyPatch,
+  ): { ok: boolean; error?: string } => {
+    const target = scenarios.find(scenario => scenario.id === id);
+    if (!target) return { ok: false, error: "Cenário não encontrado." };
+    const otherNames = scenarios.filter(scenario => scenario.id !== id).map(scenario => scenario.name);
+    const updated = updateScenarioStrategy(target, patch, {
+      existingNames: otherNames,
+      fallbackInvestmentRate: parsedInvestmentRate,
+    });
+    if (!updated.ok) return updated;
+    const persisted = updateFinancingScenario(updated.scenario);
+    if (!persisted.ok) {
+      setScenarioStorageError(persisted.error);
+      return { ok: false, error: persisted.error };
+    }
+    setScenarios(persisted.scenarios);
+    setScenarioStorageError(null);
+    return { ok: true };
+  }, [scenarios, parsedInvestmentRate]);
+
+  const onDuplicateScenario = useCallback((id: string): { ok: boolean; error?: string } => {
+    const target = scenarios.find(scenario => scenario.id === id);
+    if (!target) return { ok: false, error: "Cenário não encontrado." };
+    const copy = duplicateScenario(target, scenarios.map(scenario => scenario.name));
+    const persisted = addFinancingScenario(copy, undefined, { afterId: id });
+    if (!persisted.ok) {
+      setScenarioStorageError(persisted.error);
+      return { ok: false, error: persisted.error };
+    }
+    setScenarios(persisted.scenarios);
+    setScenarioStorageError(null);
+    return { ok: true };
+  }, [scenarios]);
+
   const onRenameScenario = useCallback((id: string, name: string) => {
     const result = renameFinancingScenario(id, name);
     if (result.ok) {
@@ -1479,6 +1530,9 @@ export default function FinancingWorkspace() {
         <ComparisonEnvironment
           scenarios={scenarios}
           storageError={scenarioStorageError}
+          defaultInvestmentRate={parsedInvestmentRate}
+          onUpdateScenarioStrategy={onUpdateScenarioStrategy}
+          onDuplicateScenario={onDuplicateScenario}
           onRenameScenario={onRenameScenario}
           onRemoveScenario={onRemoveScenario}
           onClearScenarios={onClearScenarios}
