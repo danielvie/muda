@@ -8,12 +8,13 @@ type Props = {
 };
 
 type InvestmentRateProps = {
+  editingScenario?: boolean;
   investmentRate: string;
   storageError: string | null;
   onRateChange: (value: string) => void;
 };
 
-export function InvestmentRateField({ investmentRate, storageError, onRateChange }: InvestmentRateProps) {
+export function InvestmentRateField({ investmentRate, storageError, onRateChange, editingScenario }: InvestmentRateProps) {
   const id = useId();
   const invalid = !!investmentRate.trim() && parseInvestmentRate(investmentRate) === null;
   return <div className="comparison-investment-input">
@@ -25,7 +26,7 @@ export function InvestmentRateField({ investmentRate, storageError, onRateChange
       </label>
     </div>
     <p id={`${id}-rate-help`} className="comparison-note" role={invalid ? "alert" : undefined}>{invalid ? "Informe uma taxa anual entre 0% e 100%." : "Retorno anual líquido estimado, após impostos e taxas. Aceita 0%. Amortizar todo mês não precisa desta taxa."}</p>
-    <p id={`${id}-storage`} className="comparison-note" role={storageError ? "alert" : undefined}>{storageError ?? "Taxas válidas são salvas automaticamente neste navegador. Apagar o campo remove a taxa salva."}</p>
+    <p id={`${id}-storage`} className="comparison-note" role={storageError ? "alert" : undefined}>{editingScenario ? "Esta taxa vale só para a versão em edição." : storageError ?? "Taxas válidas são salvas automaticamente neste navegador. Apagar o campo remove a taxa salva."}</p>
   </div>;
 }
 

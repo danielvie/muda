@@ -1,5 +1,11 @@
 # Financiamento com barra simples e alça Foco
 
+## Comparar: Duelo Clássico
+
+Em Simulação, **Adicionar** salva uma versão e **Comparar** abre o duelo. As duas ações ocupam a mesma linha desde a primeira visita. Se o nome ficar em branco, ele é gerado a partir das configurações.
+
+Em Comparar, a diferença é o valor da opção menos o da base. Inverter troca as duas versões. **Editar** abre a Simulação com as configurações da versão escolhida. Salvar alterações mantém a identidade da versão. Salvar cópia compara a original com a nova. Cancelar descarta a edição. Ao sair, a simulação anterior é restaurada. Durante a edição, mudanças de sistema, salário, reajuste e rentabilidade não substituem as preferências automáticas.
+
 ## Atualização promovida: selo de atalho na Entrada
 
 Promovida por escolha do usuário: variante 5 do protótipo de cinco tratamentos para a Entrada, commit `c6b108b` na branch local `prototype/entry-button`.

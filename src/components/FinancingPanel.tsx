@@ -7,10 +7,17 @@ import FinancingRangePreferences from "./FinancingRangePreferences.tsx";
 import FinancingValuePreference from "./FinancingValuePreference.tsx";
 import type { ValuePreferences, ValuePreferenceResult } from "../financingValuePreferences.ts";
 import { resolveRangePreferences, type RangePreferences, type PreferenceResult } from "../financingRangePreferences.ts";
-import type { AmortizationStrategy } from "../financingScenarios.ts";
+import { formatMonths } from "../format.ts";
+import type { AmortizationStrategy, ScenarioResults } from "../financingScenarios.ts";
 import "./FinancingPanel.css";
 
-type Props = {
+export type ScenarioActions = {
+  editing: { letter: string; name: string; preview: ScenarioResults | null } | null;
+  onSaveScenario: (name: string, copy: boolean) => { ok: true } | { ok: false; error: string };
+  onOpenComparison: () => void;
+};
+
+type Props = ScenarioActions & {
   valuePreferences: ValuePreferences;
   methodMemoryError: string | null;
   onSaveValuePreference: (field: FinancingField) => ValuePreferenceResult;
@@ -21,6 +28,7 @@ type Props = {
   state: FinancingState;
   result: { financingPayment: number; financingPaymentEnd: number; financedAmount: number; totalInterest: number; fgtsAmortization: number };
   includeFgts: boolean;
+  investmentRate: string;
   equalizationMonth: number | null;
   update: (patch: Partial<FinancingState>) => void;
   ranges: ControlRanges;
@@ -28,9 +36,6 @@ type Props = {
   saveStudy: () => void;
   amortizationStrategy: AmortizationStrategy;
   onAmortizationStrategyChange: (strategy: AmortizationStrategy) => void;
-  scenarioCount: number;
-  onAddToComparison: () => { ok: true; name: string } | { ok: false; error: string };
-  onOpenComparison: () => void;
 };
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 function fieldValue(key: FinancingField, state: FinancingState) { return key === "termMonths" ? state.termMonths / 12 : state[key]; }
@@ -56,13 +61,21 @@ function AmountInput({ id, value, min, max, step, monetary, onChange }: { id: st
 
 export default function FinancingPanel(props: Props) {
   const { state, result, includeFgts, update } = props;
+  const preview = props.editing?.preview;
   const [selected, setSelected] = useState<FinancingField>("property");
   const [savedState, setSavedState] = useState<FinancingState | null>(null);
-  const [comparisonFeedback, setComparisonFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [name, setName] = useState(props.editing?.name ?? "");
+  const [feedback, setFeedback] = useState<ReturnType<ScenarioActions["onSaveScenario"]> | null>(null);
+  const save = (copy = false) => setFeedback(props.onSaveScenario(name.trim(), copy));
   const [showPaymentInfo, setShowPaymentInfo] = useState(false);
   useEffect(() => {
-    setComparisonFeedback(null);
-  }, [state, includeFgts, props.amortizationStrategy]);
+    setFeedback(null);
+  }, [state, includeFgts, props.amortizationStrategy, props.investmentRate, name]);
+  useEffect(() => {
+    if (!feedback?.ok) return;
+    const timeout = window.setTimeout(() => setFeedback(null), 2500);
+    return () => window.clearTimeout(timeout);
+  }, [feedback]);
   const field = FINANCING_FIELDS.find(candidate => candidate.key === selected)!;
   const spec = controlSpec(selected, state, false);
   const bounds = normalizeControlRange(props.ranges[selected], spec);
@@ -86,7 +99,12 @@ export default function FinancingPanel(props: Props) {
     onSaveRange: () => props.onSaveRangePreference(selected, bounds),
   };
   return <section className="financing-panel">
-    <h1>Quanto fica a parcela?</h1>
+    {props.editing ? (
+      <div className="fc-edit-heading">
+        <h1>Editar versão {props.editing.letter}</h1>
+        <button type="button" onClick={props.onOpenComparison}>Cancelar</button>
+      </div>
+    ) : <h1>Quanto fica a parcela?</h1>}
     <div className="fc-card">
       <div className="fc-payment">
         <div className="fc-payment-heading">
@@ -102,17 +120,15 @@ export default function FinancingPanel(props: Props) {
             i
           </button>
         </div>
-        <output aria-live="polite">{money(result.financingPayment)}</output>
-        <small>Última parcela de {money(result.financingPaymentEnd)}</small>
+        <output aria-live="polite">{props.editing && !preview ? "R$ …" : money(preview?.firstPayment ?? result.financingPayment)}</output>
+        <small>{props.editing && !preview ? "Confira a estratégia e a rentabilidade." : `Última parcela de ${money(preview?.lastPayment ?? result.financingPaymentEnd)}`}</small>
         {showPaymentInfo && <div id={paymentInfoId} className="fc-payment-info">
           <p><FinancingCrossing month={props.equalizationMonth} /></p>
           <p>Principal e juros, {includeFgts && result.fgtsAmortization > 0.005 ? `com FGTS no modo ${state.fgtsMode === "PRAZO" ? "reduzir prazo" : "reduzir prestação"}` : "sem FGTS"}, sem TR ou outro indexador, seguros e tarifas. Taxa efetiva anual. Não é cotação CAIXA; confira a simulação contratual.</p>
         </div>}
         <div className="fc-method" role="group" aria-label="Sistema de amortização">
-          <div className="flex">
-            <button type="button" className="fc-save-study" onClick={() => { props.saveStudy(); setSavedState(state); }}>Salvar estudo</button>
-          </div>
-          <div className="flex gap-2 grow justify-end">
+          {!props.editing && <button type="button" className="fc-save-study" onClick={() => { props.saveStudy(); setSavedState(state); }}>Salvar estudo</button>}
+          <div className={props.editing ? "flex grow gap-2 [&>button]:flex-1" : "flex gap-2 grow justify-end"}>
             {(["SAC", "PRICE"] as const).map(method => <button type="button" key={method} aria-pressed={state.method === method} onClick={() => update({ method })}>{method}</button>)}
           </div>
           <span className="fc-save-status" role="status">{savedState === state ? "Adicionado aos estudos." : ""}</span>
@@ -145,38 +161,24 @@ export default function FinancingPanel(props: Props) {
             <button
               type="button"
               className="fc-add-comparison"
-              onClick={() => {
-                const outcome = props.onAddToComparison();
-                setComparisonFeedback(
-                  outcome.ok
-                    ? { ok: true, message: `Adicionado à comparação: ${outcome.name}` }
-                    : { ok: false, message: outcome.error },
-                );
-              }}
+              aria-live="polite"
+              onClick={() => save()}
             >
-              Adicionar à comparação
+              {props.editing ? "Salvar alterações" : feedback?.ok ? "Adicionado" : "+ Adicionar"}
             </button>
-            {props.scenarioCount > 0 && (
-              <button
-                type="button"
-                className="fc-open-comparison"
-                onClick={props.onOpenComparison}
-              >
-                Ver comparação ({props.scenarioCount}) →
-              </button>
+            {props.editing ? (
+              <button type="button" className="fc-open-comparison" onClick={() => save(true)}>Salvar cópia</button>
+            ) : (
+              <button type="button" className="fc-open-comparison" onClick={props.onOpenComparison}>Comparar →</button>
             )}
           </div>
-          {comparisonFeedback && (
-            <p
-              className={`fc-comparison-feedback${comparisonFeedback.ok ? "" : " fc-comparison-feedback-error"}`}
-              role={comparisonFeedback.ok ? "status" : "alert"}
-            >
-              {comparisonFeedback.message}
-            </p>
-          )}
+          {feedback && !feedback.ok && <p className="fc-comparison-feedback-error" role="alert">{feedback.error}</p>}
         </div>
       </div>
       <div className="fc-card-body">
+        <label className="fc-version-name">Nome da versão
+          <input value={name} onChange={event => setName(event.target.value)} placeholder="Automático" />
+        </label>
         <div className="fc-targets" role="group" aria-label="Escolha o que ajustar">
           {FINANCING_FIELDS.map(candidate => candidate.key === "entry" ? (
             <div className={`fc-entry-target${state.entry < floor ? " fc-entry-target-under" : ""}`} key={candidate.key}>
@@ -216,7 +218,14 @@ export default function FinancingPanel(props: Props) {
             onRestore={() => props.onRestoreRangePreference(selected)} />
         </div>
       </div>
-      <dl className="fc-costs"><div><dt>Financiado</dt><dd>{money(result.financedAmount)}</dd></div><div><dt>Juros totais</dt><dd>{money(result.totalInterest)}</dd></div></dl>
+      <dl className="fc-costs">
+        <div><dt>Financiado</dt><dd>{money(result.financedAmount)}</dd></div>
+        <div><dt>Juros totais</dt><dd>{props.editing && !preview ? "…" : money(preview?.totalInterest ?? result.totalInterest)}</dd></div>
+        {preview && <>
+          <div><dt>Total do bolso</dt><dd>{money(preview.totalOutOfPocket)}</dd></div>
+          <div><dt>Quitação</dt><dd>{formatMonths(preview.payoffMonths)}</dd></div>
+        </>}
+      </dl>
     </div>
     <p className="fc-note">Estimativa sem seguros, tarifas ou outros custos do banco.</p>
   </section>;

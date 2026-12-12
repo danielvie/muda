@@ -56,13 +56,18 @@
 .financing-panel .fc-strategy-pill { min-width:0; min-height:34px; padding:5px 10px; border-radius:7px; border-color:#ffffff55; background:transparent; color:#e0e8f3; font-size:12px; font-weight:650; }
 .financing-panel .fc-strategy-pill:hover { border-color:white; background:#ffffff18; }
 .financing-panel .fc-strategy-pill[aria-pressed=true] { background:var(--lp-yellow); color:var(--lp-hero); border-color:var(--lp-yellow); }
-.fc-comparison-cta { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.fc-comparison-cta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.fc-edit-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.fc-edit-heading h1 { margin:0; font-size:clamp(21px,6vw,26px); }
+.financing-panel .fc-edit-heading button { background:transparent; color:var(--lp-accent); border:none; font-size:14px; padding:0 6px; }
+.fc-version-name { display:grid; gap:4px; font-size:13px; font-weight:600; color:var(--lp-muted); }
+.fc-version-name input { width:100%; min-width:0; padding:9px 12px; font:inherit; font-size:16px; color:var(--lp-ink); border:1px solid var(--lp-line); border-radius:9px; }
 .financing-panel .fc-add-comparison { min-height:44px; padding:9px 14px; background:var(--lp-yellow); color:var(--lp-hero); border-color:var(--lp-yellow); font-size:14px; font-weight:750; }
 .financing-panel .fc-add-comparison:hover,.financing-panel .fc-add-comparison:active { background:color-mix(in srgb,var(--lp-yellow) 86%,white); border-color:white; }
 .financing-panel .fc-open-comparison { min-height:44px; padding:9px 12px; background:transparent; color:#e0e8f3; border-color:#ffffff55; font-size:13px; font-weight:650; }
 .financing-panel .fc-open-comparison:hover,.financing-panel .fc-open-comparison:active { background:#ffffff18; border-color:white; color:white; }
-.fc-comparison-feedback { margin:0; font-size:12px; line-height:1.4; color:#e0e8f3; }
-.fc-comparison-feedback-error { color:#ffe1d5; }
+.financing-panel .fc-comparison-cta button { min-width:0; padding:8px 4px; font-size:clamp(12px,3.5vw,14px); }
+.fc-comparison-feedback-error { margin:0; font-size:13px; line-height:1.4; color:#ffe1d5; }
 .fc-costs { padding:14px 16px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; border-top:1px solid var(--lp-line); }
 .fc-costs dt { font-size:13px; color:var(--lp-muted); }
 .fc-costs dd { font-size:17px; font-weight:700; margin-top:3px; overflow-wrap:anywhere; }

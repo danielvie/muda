@@ -13,6 +13,7 @@ export type { SacPriceScenarioCalculation as FinancingComparisonScenario } from 
 import type { SacPriceScenarioCalculation as FinancingComparisonScenario } from "../financingProjection.ts";
 
 export type FinancingComparisonProps = {
+  editingScenario?: boolean;
   salaryHidden: boolean;
   onToggleSalaryVisibility: () => void;
   onClearFgtsSalary: () => boolean;
@@ -32,19 +33,14 @@ export type FinancingComparisonProps = {
 };
 
 export default function FinancingComparison({
-  state, scenario, fgtsComparison, includeFgts, onIncludeFgtsChange, update,
+  editingScenario, state, scenario, fgtsComparison, includeFgts, onIncludeFgtsChange, update,
   fgtsMonthlyEstimate, fgtsIntervalMonths,
   investmentRate, investmentRateStorageError, onInvestmentRateChange, amortizationComparison,
   salaryHidden, onToggleSalaryVisibility, onClearFgtsSalary, fgtsMemoryFeedback,
 }: FinancingComparisonProps) {
   const showFgtsDetails = includeFgts && state.fgtsSalary > 0 && fgtsComparison !== null;
-  return <section className="financing-comparison" aria-labelledby="financing-comparison-title">
-    <header>
-      <h2 id="financing-comparison-title">Duelo de financiamento</h2>
-      <p className="comparison-intro">Compare duas estratégias com e sem FGTS. Os totais somam o dinheiro do bolso, incluindo a entrada, e o FGTS usado.</p>
-    </header>
-    <FinancingDuel state={state} scenario={scenario} comparison={amortizationComparison} includeFgts={includeFgts} investmentRate={investmentRate} />
-    <details className="comparison-details">
+  const settings = (
+    <details className="comparison-details" open={editingScenario || undefined}>
       <summary>Configurar FGTS e rentabilidade</summary>
       <div className="comparison-controls">
         <label className="comparison-toggle"><span>Aplicar FGTS à simulação principal e aos detalhes</span><input type="checkbox" checked={includeFgts} onChange={event => onIncludeFgtsChange(event.currentTarget.checked)} /></label>
@@ -69,11 +65,20 @@ export default function FinancingComparison({
           ? salaryHidden ? "FGTS estimado oculto junto com o salário. O valor salvo continua sendo usado nos cálculos."
             : `FGTS estimado: ${brl(fgtsMonthlyEstimate)}/mês no primeiro ano · uso no fim de cada ${fgtsIntervalMonths} meses, após a prestação.`
           : "Informe o salário para calcular a projeção com FGTS."}</p>
-        <p className="comparison-note">Salário e crescimento anual são lembrados neste navegador. Ocultar é uma proteção visual, não criptografia; os resultados financeiros continuam visíveis.</p>
+        <p className="comparison-note">{editingScenario ? "Alterações valem só para esta versão." : "Salário e crescimento anual são lembrados neste navegador."} Ocultar é uma proteção visual, não criptografia; os resultados financeiros continuam visíveis.</p>
         {fgtsMemoryFeedback && <p className="comparison-note" role={fgtsMemoryFeedback.ok ? "status" : "alert"}>{fgtsMemoryFeedback.message}</p>}
-        <InvestmentRateField investmentRate={investmentRate} storageError={investmentRateStorageError} onRateChange={onInvestmentRateChange} />
+        <InvestmentRateField editingScenario={editingScenario} investmentRate={investmentRate} storageError={investmentRateStorageError} onRateChange={onInvestmentRateChange} />
       </div>
     </details>
+  );
+  if (editingScenario) return <section className="financing-comparison">{settings}</section>;
+  return <section className="financing-comparison" aria-labelledby="financing-comparison-title">
+    <header>
+      <h2 id="financing-comparison-title">Duelo de financiamento</h2>
+      <p className="comparison-intro">Compare duas estratégias com e sem FGTS. Os totais somam o dinheiro do bolso, incluindo a entrada, e o FGTS usado.</p>
+    </header>
+    <FinancingDuel state={state} scenario={scenario} comparison={amortizationComparison} includeFgts={includeFgts} investmentRate={investmentRate} />
+    {settings}
     <p className="comparison-note">Modelo simplificado de principal e juros, sem TR ou outro indexador, seguros, tarifas e custos de posse. Não é cotação CAIXA nem reproduz seu algoritmo contratual; confira a simulação do contrato.</p>
 
     <details className="comparison-details">

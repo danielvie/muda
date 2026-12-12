@@ -166,6 +166,14 @@ test("salary clear and visibility icons are inside the input container, with acc
   assert.match(visible, /d="m3 3 18 18"/);
 });
 
+test("version editing opens saved FGTS and rate settings without the unrelated strategy duel", () => {
+  const html = render({ editingScenario: true, salaryHidden: true, investmentRate: "9,5" });
+  assert.match(html, /<details[^>]*\bopen\b/);
+  assert.match(html, /Revelar salário para editar/);
+  assert.match(html, /value="9,5"/);
+  assert.doesNotMatch(html, /Duelo de financiamento|Taxas válidas são salvas automaticamente/);
+});
+
 test("rate persistence explains local storage and reports failures", () => {
   assert.match(render(), /Taxas válidas são salvas automaticamente/);
   assert.match(render(), /Apagar o campo remove a taxa salva/);
