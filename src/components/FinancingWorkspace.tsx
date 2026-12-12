@@ -850,8 +850,8 @@ function FinancingResult({
             <span className="text-[color-mix(in_srgb,#fff_68%,transparent)] text-[9px] font-black tracking-[.14em] uppercase">PRESTAÇÃO ESTIMADA</span>
             <strong className="mt-2.5 mb-1.5 block text-(--lp-yellow) text-[clamp(38px,12vw,60px)] -tracking-widest leading-[.9]">{money(result.financingPayment)}</strong>
             <p className="text-[color-mix(in_srgb,#fff_68%,transparent)] text-[10px] leading-[1.4]">
-              {state.method} · primeira parcela ·{" "}
-              {money(result.financingPaymentEnd)} na última parcela do prazo
+              {state.method} · primeira parcela
+              {result.penultimatePayment !== undefined && ` · ${money(result.penultimatePayment)} na penúltima parcela`}
             </p>
           </>
         )}

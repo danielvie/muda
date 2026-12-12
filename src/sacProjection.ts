@@ -9,7 +9,7 @@ export type SacProjectionView = {
         pv: string;
         amortizacao: string;
         prestacaoMes1: string;
-        prestacaoUltima: string;
+        prestacaoPenultima: string;
         totalPago: string;
     };
     yearBlocks: YearBlock[];
@@ -31,7 +31,7 @@ export function buildSacProjection(fields: FieldMemory): SacProjectionView | nul
         return null;
 
     const input = { valorImovel, entrada, taxaAnual, prazoMeses };
-    const summary = financingSummary(input, 1, metodo);
+    const summary = financingSummary(input, prazoMeses - 1, metodo);
 
     return {
         summary,
@@ -39,7 +39,7 @@ export function buildSacProjection(fields: FieldMemory): SacProjectionView | nul
             pv: brl(summary.pv),
             amortizacao: summary.amortizacao === "Varia" ? "Variável" : `${brl(summary.amortizacao)} / mês`,
             prestacaoMes1: brl(summary.prestacaoMes1),
-            prestacaoUltima: brl(summary.prestacaoUltima),
+            prestacaoPenultima: prazoMeses >= 2 && summary.pv > 0 ? brl(summary.prestacaoMesK) : "Não se aplica",
             totalPago: brl(summary.totalPago),
         },
         yearBlocks: buildYearBlocks(input, metodo),

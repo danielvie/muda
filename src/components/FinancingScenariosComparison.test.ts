@@ -98,6 +98,16 @@ test("duel uses only the chosen pair and reverses the signed differences", () =>
   }
 });
 
+test("the duel shows the payment before settlement and skips differences when it does not exist", () => {
+  const price = version("Price", { method: "PRICE" });
+  const noDebt = version("Quitado", { entry: baseState.property });
+  const html = render({ scenarios: [price, noDebt] });
+  const row = html.split("Penúltima parcela</th>")[1]?.split("</tr>")[0];
+  assert.ok(row);
+  assert.ok(row.includes(Math.round(price.results.firstPayment).toLocaleString("pt-BR")));
+  assert.equal(row.match(/Não se aplica/g)?.length, 2);
+});
+
 test("equal versions report a tie rather than savings", () => {
   const html = render({ scenarios: [version("Um"), version("Dois")] });
   assert.match(html, /Igual/i);

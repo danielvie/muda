@@ -55,6 +55,19 @@ function makeScenario(id: string, patch: Partial<FinancingState> = {}, includeFg
   return snap.scenario;
 }
 
+test("old snapshots recover the penultimate payment without overwriting the final settlement or storage", () => {
+  const scenario = makeScenario("old", { method: "PRICE" });
+  const expected = scenario.results.penultimatePayment;
+  assert.ok(expected && expected > scenario.results.lastPayment);
+  delete scenario.results.penultimatePayment;
+  const storage = memoryStorage({
+    [FINANCING_SCENARIOS_KEY]: JSON.stringify({ version: 2, scenarios: [scenario] }),
+  });
+  const [restored] = readFinancingScenarios(storage);
+  assert.deepEqual(restored.results, { ...scenario.results, penultimatePayment: expected });
+  assert.equal(storage.writes, 0);
+});
+
 test("reading empty storage returns [] without writing", () => {
   const storage = memoryStorage();
   assert.deepEqual(readFinancingScenarios(storage), []);

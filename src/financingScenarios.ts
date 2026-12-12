@@ -34,6 +34,7 @@ export type ScenarioResults = {
   totalInterest: number;
   firstPayment: number;
   lastPayment: number;
+  penultimatePayment?: number;
   averagePayment: number;
   payoffMonths: number;
   payoffDate: PayoffYearMonth | null;
@@ -196,7 +197,7 @@ function createScenarioId(now: Date): string {
   return `scn-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function calculateScenarioResults(
+export function calculateScenarioResults(
   inputs: ScenarioInputs,
   now: Date,
 ): { ok: true; results: ScenarioResults } | { ok: false; error: string } {
@@ -224,6 +225,7 @@ function calculateScenarioResults(
         totalInterest: calc.totalInterest,
         firstPayment: calc.financingPayment,
         lastPayment: calc.financingPaymentEnd,
+        penultimatePayment: calc.penultimatePayment,
         averagePayment: payoffMonths > 0 ? calc.totalPaid / payoffMonths : 0,
         payoffMonths,
         payoffDate: computePayoffDate(now, payoffMonths),
@@ -246,6 +248,7 @@ function calculateScenarioResults(
     const activeRows = comparison.amortize.schedule.slice(0, payoff.month);
     const firstRow = activeRows[0];
     const lastRow = activeRows.at(-1);
+    const previous = activeRows.at(-2);
     return {
       ok: true,
       results: {
@@ -255,6 +258,7 @@ function calculateScenarioResults(
         totalInterest: payoff.totalInterest,
         firstPayment: firstRow ? firstRow.payment + firstRow.extra : 0,
         lastPayment: lastRow ? lastRow.payment + lastRow.extra : 0,
+        penultimatePayment: previous ? previous.payment + previous.extra : undefined,
         averagePayment: payoff.month > 0 ? (payoff.payments + payoff.extras) / payoff.month : 0,
         payoffMonths: payoff.month,
         payoffDate: computePayoffDate(now, payoff.month),
@@ -279,6 +283,7 @@ function calculateScenarioResults(
   const activeRows = comparison.invest.schedule.slice(0, payoff.month);
   const firstRow = activeRows[0];
   const lastRow = activeRows.at(-1);
+  const previous = activeRows.at(-2);
   return {
     ok: true,
     results: {
@@ -288,6 +293,7 @@ function calculateScenarioResults(
       totalInterest: payoff.totalInterest,
       firstPayment: firstRow ? firstRow.payment + firstRow.extra : 0,
       lastPayment: lastRow ? lastRow.payment + lastRow.extra : 0,
+      penultimatePayment: previous ? previous.payment + previous.extra : undefined,
       averagePayment: payoff.month > 0 ? (payoff.payments + payoff.extras) / payoff.month : 0,
       payoffMonths: payoff.month,
       payoffDate: computePayoffDate(now, payoff.month),

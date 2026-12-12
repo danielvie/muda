@@ -4,6 +4,8 @@ As prestações calculadas incluem apenas principal e juros. Não há TR ou outr
 
 A pesquisa pública confirmou amortização do saldo atual e a escolha entre reduzir prazo ou prestação, mas não confirmou o algoritmo interno de recálculo SAC da CAIXA. O recálculo descrito abaixo é uma hipótese matemática explícita. Compare os resultados com uma simulação do contrato antes de tomar uma decisão.
 
+Simulação e Comparar mostram a penúltima parcela do cronograma efetivo porque o acerto final pode ser parcial. Se a quitação ocorre no mês 186, por exemplo, a referência é o mês 185. Sem duas parcelas, não há valor a comparar. O cronograma e os totais continuam incluindo o acerto final.
+
 ## Taxa efetiva anual
 
 Todos os painéis de financiamento usam `annualToMonthlyRate`: `i = (1 + taxaAnual)^(1/12) - 1`. Na interface, 11,5 representa 11,5% efetivos ao ano, não taxa nominal nem CET. A taxa mensal correspondente é aproximadamente 0,91124684%.

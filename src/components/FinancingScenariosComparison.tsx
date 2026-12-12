@@ -57,14 +57,14 @@ const METRICS = [
   { key: "entry", label: "Entrada" },
   { key: "firstPayment", label: "1ª parcela" },
   { key: "averagePayment", label: "Parcela média" },
-  { key: "lastPayment", label: "Última parcela" },
+  { key: "penultimatePayment", label: "Penúltima parcela" },
   { key: "totalInterest", label: "Juros totais" },
   { key: "fgtsUsed", label: "FGTS usado" },
   { key: "payoffMonths", label: "Quitação" },
   { key: "totalOutOfPocket", label: "Total do bolso" },
 ] as const;
 
-function metricValue(scenario: FinancingScenario, key: typeof METRICS[number]["key"]): number {
+function metricValue(scenario: FinancingScenario, key: typeof METRICS[number]["key"]) {
   return key === "entry" ? scenario.inputs.entry : scenario.results[key];
 }
 
@@ -181,17 +181,22 @@ export default function FinancingScenariosComparison({
                   <tbody>{METRICS.map(metric => {
                     const left = metricValue(base, metric.key);
                     const right = metricValue(option, metric.key);
-                    const difference = right - left;
-                    const equal = Math.abs(difference) < CENT_TOLERANCE;
+                    const difference = left === undefined || right === undefined ? undefined : right - left;
+                    const equal = difference !== undefined && Math.abs(difference) < CENT_TOLERANCE;
                     const duration = metric.key === "payoffMonths";
                     const format = duration ? formatMonths : money;
                     const neutral = metric.key === "entry" || metric.key === "fgtsUsed";
-                    const tone = equal ? "scenarios-equal" : neutral ? "" : difference < 0 ? "scenarios-less" : "scenarios-more";
+                    const tone = equal || difference === undefined ? "scenarios-equal" : neutral ? "" : difference < 0 ? "scenarios-less" : "scenarios-more";
                     return (
                       <tr key={metric.key} className={metric.key === "totalOutOfPocket" ? "scenarios-total-row" : undefined}>
                         <th scope="row">{metric.label}</th>
-                        {[base, option].map(scenario => <td key={scenario.id} title={duration ? undefined : brl(metricValue(scenario, metric.key))}><strong>{format(metricValue(scenario, metric.key))}</strong>{duration && <small>{formatPayoffDate(scenario.results.payoffDate)}</small>}</td>)}
-                        <td className={tone}><strong>{equal ? "Igual" : `${difference < 0 ? "−" : "+"} ${format(Math.abs(difference))}`}</strong></td>
+                        {[left, right].map((value, index) => (
+                          <td key={selected[index].id} title={duration || value === undefined ? undefined : brl(value)}>
+                            <strong>{value === undefined ? "Não se aplica" : format(value)}</strong>
+                            {duration && <small>{formatPayoffDate(selected[index].results.payoffDate)}</small>}
+                          </td>
+                        ))}
+                        <td className={tone}><strong>{difference === undefined ? "Não se aplica" : equal ? "Igual" : `${difference < 0 ? "−" : "+"} ${format(Math.abs(difference))}`}</strong></td>
                       </tr>
                     );
                   })}</tbody>

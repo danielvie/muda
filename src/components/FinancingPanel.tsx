@@ -26,7 +26,7 @@ type Props = ScenarioActions & {
   onSaveRangePreference: (field: FinancingField, bounds: Bounds) => PreferenceResult;
   onRestoreRangePreference: (field: FinancingField) => PreferenceResult;
   state: FinancingState;
-  result: { financingPayment: number; financingPaymentEnd: number; financedAmount: number; totalInterest: number; fgtsAmortization: number };
+  result: { financingPayment: number; penultimatePayment: number | undefined; financedAmount: number; totalInterest: number; fgtsAmortization: number };
   includeFgts: boolean;
   investmentRate: string;
   equalizationMonth: number | null;
@@ -62,6 +62,7 @@ function AmountInput({ id, value, min, max, step, monetary, onChange }: { id: st
 export default function FinancingPanel(props: Props) {
   const { state, result, includeFgts, update } = props;
   const preview = props.editing?.preview;
+  const penultimate = props.editing ? preview?.penultimatePayment : result.penultimatePayment;
   const [selected, setSelected] = useState<FinancingField>("property");
   const [savedState, setSavedState] = useState<FinancingState | null>(null);
   const [name, setName] = useState(props.editing?.name ?? "");
@@ -121,7 +122,8 @@ export default function FinancingPanel(props: Props) {
           </button>
         </div>
         <output aria-live="polite">{props.editing && !preview ? "R$ …" : money(preview?.firstPayment ?? result.financingPayment)}</output>
-        <small>{props.editing && !preview ? "Confira a estratégia e a rentabilidade." : `Última parcela de ${money(preview?.lastPayment ?? result.financingPaymentEnd)}`}</small>
+        {props.editing && !preview && <small>Confira a estratégia e a rentabilidade.</small>}
+        {penultimate !== undefined && <small>Penúltima parcela de {money(penultimate)}</small>}
         {showPaymentInfo && <div id={paymentInfoId} className="fc-payment-info">
           <p><FinancingCrossing month={props.equalizationMonth} /></p>
           <p>Principal e juros, {includeFgts && result.fgtsAmortization > 0.005 ? `com FGTS no modo ${state.fgtsMode === "PRAZO" ? "reduzir prazo" : "reduzir prestação"}` : "sem FGTS"}, sem TR ou outro indexador, seguros e tarifas. Taxa efetiva anual. Não é cotação CAIXA; confira a simulação contratual.</p>

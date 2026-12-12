@@ -231,8 +231,8 @@ export default function Financiamento() {
                 <div className="metric-value text-[var(--panel-accent,var(--color-accent))]!">{projection.metrics.amortizacao}</div>
               </div>
               <div className="metric">
-                <div className="metric-label">Última prestação</div>
-                <div className="metric-value text-positive">{projection.metrics.prestacaoUltima}</div>
+                <div className="metric-label">Penúltima prestação</div>
+                <div className="metric-value text-positive">{projection.metrics.prestacaoPenultima}</div>
               </div>
             </div>
 

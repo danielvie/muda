@@ -15,6 +15,7 @@ export type ScheduleRow = {
 };
 export type Calculation = {
   financedAmount: number; financingPayment: number; financingPaymentEnd: number;
+  penultimatePayment: number | undefined;
   totalPaid: number; totalInterest: number; termEndBalance: number;
   fgtsAmortization: number; schedule: ScheduleRow[];
 };
@@ -80,6 +81,7 @@ export function calculate(state: FinancingState, includeFgts = false): Calculati
   return {
     financedAmount, financingPayment: schedule[0]?.payment ?? 0,
     financingPaymentEnd: schedule.at(-1)?.payment ?? 0,
+    penultimatePayment: schedule.at(-2)?.payment,
     totalPaid, totalInterest, termEndBalance: schedule.at(-1)?.balance ?? 0,
     fgtsAmortization, schedule,
   };

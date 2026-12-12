@@ -120,6 +120,7 @@ test("standard SAC and PRICE snapshots reuse calculate() without duplicating mat
         assert.equal(results.totalInterest, expected.totalInterest);
         assert.equal(results.firstPayment, expected.financingPayment);
         assert.equal(results.lastPayment, expected.financingPaymentEnd);
+        assert.equal(results.penultimatePayment, expected.schedule.at(-2)!.payment);
         assert.equal(results.averagePayment, expected.totalPaid / expected.schedule.length);
         assert.equal(results.payoffMonths, expected.schedule.length);
         assert.deepEqual(results.payoffDate, computePayoffDate(fixedDate, expected.schedule.length));
@@ -150,6 +151,7 @@ test("monthly and crossing amortization snapshots reuse compareAmortization() an
       assert.equal(monthlySnap.scenario.results.payoffMonths, payoff.month);
       assert.equal(monthlySnap.scenario.results.firstPayment, active[0].payment + active[0].extra);
       assert.equal(monthlySnap.scenario.results.lastPayment, active.at(-1)!.payment + active.at(-1)!.extra);
+      assert.equal(monthlySnap.scenario.results.penultimatePayment, active.at(-2)!.payment + active.at(-2)!.extra);
       assert.equal(monthlySnap.scenario.results.averagePayment, (payoff.payments + payoff.extras) / payoff.month);
     }
   }
@@ -177,6 +179,8 @@ test("monthly and crossing amortization snapshots reuse compareAmortization() an
     assert.equal(comp.status, "ready");
     if (comp.status === "ready") {
       const payoff = comp.invest.payoff!;
+      const previous = comp.invest.schedule[payoff.month - 2];
+      assert.equal(crossingSnap.scenario.results.penultimatePayment, previous.payment + previous.extra);
       assert.equal(crossingSnap.scenario.results.totalOutOfPocket, payoff.cashApplied);
       assert.equal(crossingSnap.scenario.results.totalInterest, payoff.totalInterest);
       assert.equal(crossingSnap.scenario.results.payoffMonths, payoff.month);
@@ -199,6 +203,7 @@ test("zero debt standard snapshot succeeds with zero payments and null payoffDat
     assert.equal(noDebt.scenario.results.payoffMonths, 0);
     assert.equal(noDebt.scenario.results.payoffDate, null);
     assert.equal(noDebt.scenario.results.firstPayment, 0);
+    assert.equal(noDebt.scenario.results.penultimatePayment, undefined);
     assert.equal(noDebt.scenario.results.averagePayment, 0);
   }
 });
