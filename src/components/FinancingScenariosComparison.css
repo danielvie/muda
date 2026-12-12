@@ -348,7 +348,7 @@
 
 .scenarios-years .scenarios-year-grid {
   display: grid;
-  grid-template-columns: 22% 26% 26% 26%;
+  grid-template-columns: 22% 39% 39%;
   gap: 0;
   width: 100%;
   padding: 0;
@@ -423,15 +423,11 @@
   color: var(--scenario-muted);
 }
 
-.scenarios-year-grid > :is(:nth-child(2), :nth-child(3)) {
-  align-self: start;
-}
-
 .scenarios-years .scenarios-payment-range {
   color: #606a74;
   font-size: clamp(10px, 2.9cqw, 12px);
   font-weight: 500;
-  text-wrap: balance;
+  white-space: nowrap;
 }
 
 .scenarios-years s {

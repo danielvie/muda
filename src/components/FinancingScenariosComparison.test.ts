@@ -91,6 +91,7 @@ test("duel uses only the chosen pair and reverses the signed differences", () =>
   assert.match(forward, /Editar C/);
   assert.match(forward, /Inverter/);
   assert.match(forward, /Resumo/);
+  assert.match(forward, /Diferença/);
   assert.match(forward, /Prestações/);
   assert.doesNotMatch(forward, /Ano 1</);
   assert.match(forward, /\+\s*R\$\s*40\.000/);
@@ -139,6 +140,8 @@ test("yearly payments show the original amount struck out only after payoff, wit
   assert.equal(b.results.fgtsUsed, 0);
   const html = renderToStaticMarkup(createElement(YearlyPayments, { base: a, option: b, letters: ["A", "B"] }));
   assert.match(html, /Ano 4</);
+  assert.doesNotMatch(html, /Diferença/);
+  assert.equal(html.match(/<th scope="col">/g)?.length, 3);
   assert.equal(html.match(/<s>/g)?.length, 1);
   assert.match(html, /<s>R\$[^<]+<\/s><small>Quitado<\/small>/);
   assert.doesNotMatch(html, /200\.000/);

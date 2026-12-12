@@ -128,11 +128,6 @@ function ConfigurationDetails({ scenarios, letters }: { scenarios: readonly Fina
   );
 }
 
-function PaymentDifference({ value }: { value: number }) {
-  if (Math.abs(value) < CENT_TOLERANCE) return <span className="scenarios-equal">Igual</span>;
-  return <span className={value < 0 ? "scenarios-less" : "scenarios-more"}>{value < 0 ? "−" : "+"} {money(Math.abs(value))}</span>;
-}
-
 function yearTotal(payments: number[], start: number) {
   return payments.slice(start, start + 12).reduce((sum, value) => sum + value, 0);
 }
@@ -167,29 +162,26 @@ export function YearlyPayments({ base, option, letters }: {
         <button type="button" className="scenarios-link" onClick={() => setExpanded(hasOpen ? [] : years)}>{hasOpen ? "Recolher todos" : "Abrir todos"}</button>
       </div>
       <div className="scenarios-year-grid scenarios-year-head">
-        <span>Ano</span>{plans.map((plan, i) => <span key={plan.id}>{letters[i]} · {plan.inputs.method}</span>)}<span>Diferença</span>
+        <span>Ano</span>{plans.map((plan, i) => <span key={plan.id}>{letters[i]} · {plan.inputs.method}</span>)}
       </div>
       {years.map(year => {
         const start = year * 12;
         const end = Math.min(months, start + 12);
-        const totals = plans.map(plan => yearTotal(plan.payments, start));
         const open = expanded.includes(year);
         return (
           <div key={year}>
             <button type="button" className="scenarios-year-grid" aria-expanded={open} onClick={() => setExpanded(open ? expanded.filter(item => item !== year) : [...expanded, year])}>
               <span><Icon name="down" />Ano {year + 1}</span>
-              {plans.map((plan, i) => <span key={plan.id}><PaymentAmount plan={plan} index={start} annual={totals[i]} /></span>)}
-              <PaymentDifference value={totals[1] - totals[0]} />
+              {plans.map(plan => <span key={plan.id}><PaymentAmount plan={plan} index={start} annual={yearTotal(plan.payments, start)} /></span>)}
             </button>
             {open && <table aria-label={`Prestações do ano ${year + 1}`}>
-              <thead><tr><th scope="col">Mês</th>{plans.map((plan, i) => <th scope="col" key={plan.id}>{letters[i]} · {plan.inputs.method}</th>)}<th scope="col">Diferença</th></tr></thead>
+              <thead><tr><th scope="col">Mês</th>{plans.map((plan, i) => <th scope="col" key={plan.id}>{letters[i]} · {plan.inputs.method}</th>)}</tr></thead>
               <tbody>{Array.from({ length: end - start }, (_, offset) => {
                 const index = start + offset;
                 return (
                   <tr key={index}>
                     <th scope="row">{index + 1}</th>
                     {plans.map(plan => <td key={plan.id}><PaymentAmount plan={plan} index={index} /></td>)}
-                    <td><PaymentDifference value={(option.payments[index] ?? 0) - (base.payments[index] ?? 0)} /></td>
                   </tr>
                 );
               })}</tbody>
@@ -269,7 +261,7 @@ export default function FinancingScenariosComparison({
                   {includeFgts && selected.some(item => !item.inputs.fgtsSalary) && <p className="scenarios-difference-note" role="status">Sem salário, o FGTS não é aplicado. Use Editar para informar o salário.</p>}
                 </div>
                 {basePlan && optionPlan ? <YearlyPayments base={basePlan} option={optionPlan} letters={letters} /> : <p role="alert">Não foi possível calcular as prestações. Confira as versões em Editar.</p>}
-                <p className="scenarios-difference-note">Diferença = {optionLetter} − {baseLetter}. Os valores riscados são as prestações originais eliminadas. Após a quitação, a prestação conta como R$ 0.</p>
+                <p className="scenarios-difference-note">Os valores riscados são as prestações originais eliminadas. Após a quitação, a prestação conta como R$ 0.</p>
               </> : <>
               <div className="scenarios-paper">
                 <table className="scenarios-metrics" role="table" aria-label={`Comparação de ${baseLetter} e ${optionLetter}`}>

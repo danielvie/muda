@@ -4,7 +4,7 @@
 
 Em Simulação, **Adicionar** salva uma versão e **Comparar** abre o duelo. As duas ações ocupam a mesma linha desde a primeira visita. Se o nome ficar em branco, ele é gerado a partir das configurações.
 
-Em **Prestações**, cada ano mostra o total das parcelas de cada versão e a diferença entre elas. Abra o ano para ver os meses. A última cobrança aparece como Quitação. Após a quitação, os valores originais riscados são apenas referência e contam como zero. Os totais anuais incluem as amortizações extras do bolso, mas não a entrada, o FGTS ou os aportes em investimentos.
+Em **Prestações**, cada ano mostra o total de cada versão e, logo abaixo, a faixa de valores das parcelas mensais. Abra o ano para ver os meses. A última cobrança aparece como Quitação. Após a quitação, os valores originais riscados são apenas referência e contam como zero. Os totais anuais incluem as amortizações extras do bolso, mas não a entrada, o FGTS ou os aportes em investimentos.
 
 Na prévia de prestações, **Usar FGTS** começa marcado e mantém o modo salvo em cada versão: reduzir prazo ou reduzir prestação. No PRICE com redução de prazo, a prestação permanece constante até o acerto final. Amortizações extras do bolso podem alterar o desembolso exibido. Se uma versão não tiver salário, a prévia não aplica FGTS a ela. Alterar o check recalcula a prévia e os cartões sem gravar mudanças. **Resumo** volta às condições salvas. Novas simulações começam no modo de redução de prestação.
 
