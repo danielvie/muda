@@ -142,7 +142,12 @@ function PaymentAmount({ plan, index, annual }: { plan: ScenarioInstallments; in
     const original = annual === undefined ? plan.original[index] : yearTotal(plan.original, index);
     return <>{original > 0 && <s>{money(original)}</s>}<small>Quitado</small></>;
   }
-  if (annual !== undefined) return money(annual);
+  if (annual !== undefined) {
+    const payments = plan.payments.slice(index, index + 12);
+    const min = money(Math.min(...payments));
+    const max = money(Math.max(...payments));
+    return <>{money(annual)}<small className="scenarios-payment-range">{min === max ? min : `${min} a ${max}`}</small></>;
+  }
   return <>{money(plan.payments[index])}{index + 1 === plan.payments.length && <small>Quitação</small>}</>;
 }
 

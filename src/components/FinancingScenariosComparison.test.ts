@@ -144,6 +144,16 @@ test("yearly payments show the original amount struck out only after payoff, wit
   assert.doesNotMatch(html, /200\.000/);
 });
 
+test("annual ranges use only actual payments and show a fixed installment once", () => {
+  const plan = scenarioInstallments(version("SAC", { termMonths: 24 }), false);
+  assert.ok(plan);
+  const base = { ...plan, payments: [...Array(12).fill(2000), 1500, 1800, 1200] };
+  const option = { ...plan, id: "B", payments: Array(12).fill(2500) };
+  const html = renderToStaticMarkup(createElement(YearlyPayments, { base, option, letters: ["A", "B"] }));
+  const ranges = [...html.matchAll(/<small class="scenarios-payment-range">([^<]+)<\/small>/g)];
+  assert.deepEqual(ranges.map(match => match[1]), ["R$ 2.000", "R$ 2.500", "R$ 1.200 a R$ 1.800"]);
+});
+
 test("equal versions report a tie rather than savings", () => {
   const html = render({ scenarios: [version("Um"), version("Dois")] });
   assert.match(html, /Igual/i);
