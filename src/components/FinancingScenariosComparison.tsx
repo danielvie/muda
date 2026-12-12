@@ -101,7 +101,7 @@ function ScenarioCard({
       <strong className="scenarios-total" title={brl(scenario.results.totalOutOfPocket)}>
         <span className="sr-only">Total do bolso: </span>{money(scenario.results.totalOutOfPocket)}
       </strong>
-      <p className="scenarios-description">{inputs.method} · {formatTermShort(inputs.termMonths)}{usesFgtsInScenario(inputs) && " · FGTS"}</p>
+      <p className="scenarios-description">{inputs.method} · {formatTermShort(inputs.termMonths)}{usesFgtsInScenario(inputs) && (inputs.fgtsMode === "PRAZO" ? " · FGTS reduz prazo" : " · FGTS reduz prestação")}</p>
     </article>
   );
 }
@@ -208,12 +208,12 @@ export default function FinancingScenariosComparison({
   onGoToSimulator,
 }: FinancingScenariosComparisonProps) {
   const [showPayments, setShowPayments] = useState(false);
-  const [reducePayments, setReducePayments] = useState(true);
+  const [includeFgts, setIncludeFgts] = useState(true);
   const savedBase = scenarios.find(scenario => scenario.id === pair[0]) ?? scenarios[0];
   const savedOption = scenarios.find(scenario => scenario.id === pair[1] && scenario.id !== savedBase?.id)
     ?? (scenarios.at(-1) === savedBase ? scenarios.at(-2) : scenarios.at(-1));
-  const basePlan = showPayments && savedOption ? scenarioInstallments(savedBase, reducePayments) : null;
-  const optionPlan = showPayments && savedOption ? scenarioInstallments(savedOption, reducePayments) : null;
+  const basePlan = showPayments && savedOption ? scenarioInstallments(savedBase, includeFgts) : null;
+  const optionPlan = showPayments && savedOption ? scenarioInstallments(savedOption, includeFgts) : null;
   const base = basePlan && optionPlan ? basePlan : savedBase;
   const option = basePlan && optionPlan ? optionPlan : savedOption;
   const selected = base ? option ? [base, option] : [base] : [];
@@ -258,9 +258,10 @@ export default function FinancingScenariosComparison({
               </div>
               {showPayments ? <>
                 <div className="scenarios-fgts">
-                  <label><input type="checkbox" checked={reducePayments} onChange={event => setReducePayments(event.currentTarget.checked)} />Usar FGTS para reduzir as prestações</label>
-                  <p className="scenarios-difference-note">A prévia não altera as versões salvas.</p>
-                  {reducePayments && selected.some(item => !item.inputs.fgtsSalary) && <p className="scenarios-difference-note" role="status">Sem salário, o FGTS não é aplicado. Use Editar para informar o salário.</p>}
+                  <label><input type="checkbox" checked={includeFgts} onChange={event => setIncludeFgts(event.currentTarget.checked)} />Usar FGTS</label>
+                  <p className="scenarios-difference-note">A prévia respeita o modo de cada versão e não altera os dados salvos.</p>
+                  {selected.some(item => item.inputs.amortizationStrategy !== "standard") && <p className="scenarios-difference-note">Os valores incluem as amortizações extras pagas do bolso.</p>}
+                  {includeFgts && selected.some(item => !item.inputs.fgtsSalary) && <p className="scenarios-difference-note" role="status">Sem salário, o FGTS não é aplicado. Use Editar para informar o salário.</p>}
                 </div>
                 {basePlan && optionPlan ? <YearlyPayments base={basePlan} option={optionPlan} letters={letters} /> : <p role="alert">Não foi possível calcular as prestações. Confira as versões em Editar.</p>}
                 <p className="scenarios-difference-note">Diferença = {optionLetter} − {baseLetter}. Os valores riscados são as prestações originais eliminadas. Após a quitação, a prestação conta como R$ 0.</p>

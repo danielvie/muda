@@ -276,7 +276,7 @@ export type ScenarioInstallments = FinancingScenario & {
 };
 
 export function scenarioInstallments(scenario: FinancingScenario, includeFgts: boolean): ScenarioInstallments | null {
-  const inputs: ScenarioInputs = { ...scenario.inputs, includeFgts, fgtsMode: "PRESTACAO" };
+  const inputs: ScenarioInputs = { ...scenario.inputs, includeFgts };
   const projection = calculateScenarioResults(inputs, new Date(scenario.createdAt));
   if (!projection.ok) return null;
   const { results, payments } = projection;

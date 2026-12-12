@@ -111,13 +111,25 @@ test("the duel shows the payment before settlement and skips differences when it
   assert.equal(row.match(/Não se aplica/g)?.length, 2);
 });
 
+test("PRICE with term reduction keeps the payment until settlement when toggling FGTS", () => {
+  const saved = version("PRICE", { method: "PRICE", fgtsMode: "PRAZO" });
+  const off = scenarioInstallments(saved, false);
+  assert.ok(off);
+  const on = scenarioInstallments(off, true);
+  assert.ok(on);
+  assert.equal(off.results.fgtsUsed, 0);
+  assert.ok(on.payments.length > 24 && on.payments.length < off.payments.length);
+  assert.ok(on.payments.slice(0, -1).every(payment => payment === off.payments[0]));
+  assert.deepEqual(on.results, saved.results);
+});
+
 test("yearly payments show the original amount struck out only after payoff, without changing saved inputs", () => {
   const saved = version("SAC", { termMonths: 36, fgtsSalary: 200000 });
   const a = scenarioInstallments(saved, true);
-  const b = scenarioInstallments(version("PRICE", { termMonths: 48, method: "PRICE" }), false);
+  const b = scenarioInstallments(version("PRICE", { termMonths: 48, method: "PRICE", fgtsMode: "PRESTACAO" }), false);
   assert.ok(a && b);
   assert.equal(saved.inputs.fgtsMode, "PRAZO");
-  assert.equal(a.inputs.fgtsMode, "PRESTACAO");
+  assert.equal(a.inputs.fgtsMode, "PRAZO");
   assert.equal(a.payments.length, 24);
   assert.equal(b.payments.length, 48);
   const reduced = scenarioInstallments(b, true);
