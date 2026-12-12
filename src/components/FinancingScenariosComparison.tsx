@@ -1,5 +1,8 @@
+import { useState } from "react";
 import {
   CENT_TOLERANCE,
+  scenarioInstallments,
+  type ScenarioInstallments,
   describeStrategy,
   formatPayoffDate,
   formatTermShort,
@@ -33,6 +36,9 @@ export function scenarioLetter(index: number): string {
 const COLORS = ["#296b9f", "#ac572d", "#0a7c70", "#785ba2", "#8c4365", "#50637b"];
 const ICON_PATHS = {
   plus: "M12 5v14M5 12h14",
+  grid: "M3 4h18v16H3zM3 10h18M3 15h18M10 10v10",
+  list: "M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2",
+  down: "M6 9l6 6 6-6",
   edit: "m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z",
   swap: "M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4",
   info: "M12 11v6m0-10h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
@@ -77,7 +83,7 @@ function ScenarioCard({
   onSelect: (id: string) => void;
   onEdit: (id: string) => void;
 }) {
-  const index = scenarios.indexOf(scenario);
+  const index = scenarios.findIndex(item => item.id === scenario.id);
   const letter = scenarioLetter(index);
   const { inputs } = scenario;
   const color = COLORS[index % COLORS.length];
@@ -122,6 +128,74 @@ function ConfigurationDetails({ scenarios, letters }: { scenarios: readonly Fina
   );
 }
 
+function PaymentDifference({ value }: { value: number }) {
+  if (Math.abs(value) < CENT_TOLERANCE) return <span className="scenarios-equal">Igual</span>;
+  return <span className={value < 0 ? "scenarios-less" : "scenarios-more"}>{value < 0 ? "−" : "+"} {money(Math.abs(value))}</span>;
+}
+
+function yearTotal(payments: number[], start: number) {
+  return payments.slice(start, start + 12).reduce((sum, value) => sum + value, 0);
+}
+
+function PaymentAmount({ plan, index, annual }: { plan: ScenarioInstallments; index: number; annual?: number }) {
+  if (index >= plan.payments.length) {
+    const original = annual === undefined ? plan.original[index] : yearTotal(plan.original, index);
+    return <>{original > 0 && <s>{money(original)}</s>}<small>Quitado</small></>;
+  }
+  if (annual !== undefined) return money(annual);
+  return <>{money(plan.payments[index])}{index + 1 === plan.payments.length && <small>Quitação</small>}</>;
+}
+
+export function YearlyPayments({ base, option, letters }: {
+  base: ScenarioInstallments; option: ScenarioInstallments; letters: string[];
+}) {
+  const [expanded, setExpanded] = useState([0]);
+  const months = Math.max(base.original.length, option.original.length);
+  const years = Array.from({ length: Math.ceil(months / 12) }, (_, index) => index);
+  const hasOpen = years.some(year => expanded.includes(year));
+  const plans = [base, option];
+  if (!months) return <p>Não há prestações a pagar.</p>;
+  return (
+    <div className="scenarios-paper scenarios-years">
+      <div className="scenarios-years-title">
+        <strong>Total das prestações por ano</strong>
+        <button type="button" className="scenarios-link" onClick={() => setExpanded(hasOpen ? [] : years)}>{hasOpen ? "Recolher todos" : "Abrir todos"}</button>
+      </div>
+      <div className="scenarios-year-grid scenarios-year-head">
+        <span>Ano</span>{plans.map((plan, i) => <span key={plan.id}>{letters[i]} · {plan.inputs.method}</span>)}<span>Diferença</span>
+      </div>
+      {years.map(year => {
+        const start = year * 12;
+        const end = Math.min(months, start + 12);
+        const totals = plans.map(plan => yearTotal(plan.payments, start));
+        const open = expanded.includes(year);
+        return (
+          <div key={year}>
+            <button type="button" className="scenarios-year-grid" aria-expanded={open} onClick={() => setExpanded(open ? expanded.filter(item => item !== year) : [...expanded, year])}>
+              <span><Icon name="down" />Ano {year + 1}</span>
+              {plans.map((plan, i) => <span key={plan.id}><PaymentAmount plan={plan} index={start} annual={totals[i]} /></span>)}
+              <PaymentDifference value={totals[1] - totals[0]} />
+            </button>
+            {open && <table aria-label={`Prestações do ano ${year + 1}`}>
+              <thead><tr><th scope="col">Mês</th>{plans.map((plan, i) => <th scope="col" key={plan.id}>{letters[i]} · {plan.inputs.method}</th>)}<th scope="col">Diferença</th></tr></thead>
+              <tbody>{Array.from({ length: end - start }, (_, offset) => {
+                const index = start + offset;
+                return (
+                  <tr key={index}>
+                    <th scope="row">{index + 1}</th>
+                    {plans.map(plan => <td key={plan.id}><PaymentAmount plan={plan} index={index} /></td>)}
+                    <td><PaymentDifference value={(option.payments[index] ?? 0) - (base.payments[index] ?? 0)} /></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function FinancingScenariosComparison({
   scenarios,
   storageError,
@@ -133,11 +207,17 @@ export default function FinancingScenariosComparison({
   onClearScenarios,
   onGoToSimulator,
 }: FinancingScenariosComparisonProps) {
-  const base = scenarios.find(scenario => scenario.id === pair[0]) ?? scenarios[0];
-  const option = scenarios.find(scenario => scenario.id === pair[1] && scenario.id !== base?.id)
-    ?? (scenarios.at(-1) === base ? scenarios.at(-2) : scenarios.at(-1));
+  const [showPayments, setShowPayments] = useState(false);
+  const [reducePayments, setReducePayments] = useState(true);
+  const savedBase = scenarios.find(scenario => scenario.id === pair[0]) ?? scenarios[0];
+  const savedOption = scenarios.find(scenario => scenario.id === pair[1] && scenario.id !== savedBase?.id)
+    ?? (scenarios.at(-1) === savedBase ? scenarios.at(-2) : scenarios.at(-1));
+  const basePlan = showPayments && savedOption ? scenarioInstallments(savedBase, reducePayments) : null;
+  const optionPlan = showPayments && savedOption ? scenarioInstallments(savedOption, reducePayments) : null;
+  const base = basePlan && optionPlan ? basePlan : savedBase;
+  const option = basePlan && optionPlan ? optionPlan : savedOption;
   const selected = base ? option ? [base, option] : [base] : [];
-  const letters = selected.map(scenario => scenarioLetter(scenarios.indexOf(scenario)));
+  const letters = selected.map(scenario => scenarioLetter(scenarios.findIndex(item => item.id === scenario.id)));
   const [baseLetter, optionLetter] = letters;
 
   function selectScenario(side: 0 | 1, id: string) {
@@ -172,6 +252,19 @@ export default function FinancingScenariosComparison({
                 <Icon name="info" />
                 <p>De <b>{baseLetter}</b> para <b>{optionLetter}</b>, você paga <b>{moneyChange(option.results.totalOutOfPocket - base.results.totalOutOfPocket)}</b> no total e <b>{moneyChange(option.results.firstPayment - base.results.firstPayment)}</b> na primeira parcela.</p>
               </div>
+              <div className="scenarios-view" role="group" aria-label="Exibição da comparação">
+                <button type="button" aria-pressed={!showPayments} onClick={() => setShowPayments(false)}><Icon name="grid" />Resumo</button>
+                <button type="button" aria-pressed={showPayments} onClick={() => setShowPayments(true)}><Icon name="list" />Prestações</button>
+              </div>
+              {showPayments ? <>
+                <div className="scenarios-fgts">
+                  <label><input type="checkbox" checked={reducePayments} onChange={event => setReducePayments(event.currentTarget.checked)} />Usar FGTS para reduzir as prestações</label>
+                  <p className="scenarios-difference-note">A prévia não altera as versões salvas.</p>
+                  {reducePayments && selected.some(item => !item.inputs.fgtsSalary) && <p className="scenarios-difference-note" role="status">Sem salário, o FGTS não é aplicado. Use Editar para informar o salário.</p>}
+                </div>
+                {basePlan && optionPlan ? <YearlyPayments base={basePlan} option={optionPlan} letters={letters} /> : <p role="alert">Não foi possível calcular as prestações. Confira as versões em Editar.</p>}
+                <p className="scenarios-difference-note">Diferença = {optionLetter} − {baseLetter}. Os valores riscados são as prestações originais eliminadas. Após a quitação, a prestação conta como R$ 0.</p>
+              </> : <>
               <div className="scenarios-paper">
                 <table className="scenarios-metrics" role="table" aria-label={`Comparação de ${baseLetter} e ${optionLetter}`}>
                   <thead><tr>
@@ -203,6 +296,7 @@ export default function FinancingScenariosComparison({
                 </table>
               </div>
               <p className="scenarios-difference-note">Diferença = Opção − Base. Na entrada e no FGTS, mais ou menos não indica vantagem.</p>
+              </>}
             </>
           )}
           <ConfigurationDetails scenarios={selected} letters={letters} />

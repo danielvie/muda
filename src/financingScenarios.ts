@@ -200,7 +200,7 @@ function createScenarioId(now: Date): string {
 export function calculateScenarioResults(
   inputs: ScenarioInputs,
   now: Date,
-): { ok: true; results: ScenarioResults } | { ok: false; error: string } {
+): { ok: true; results: ScenarioResults; payments: number[] } | { ok: false; error: string } {
   const state: FinancingState = {
     property: inputs.property,
     entry: inputs.entry,
@@ -218,6 +218,7 @@ export function calculateScenarioResults(
     const payoffMonths = calc.schedule.length;
     return {
       ok: true,
+      payments: calc.schedule.map(row => row.payment),
       results: {
         financedAmount: calc.financedAmount,
         totalOutOfPocket: inputs.entry + calc.totalPaid,
@@ -233,72 +234,57 @@ export function calculateScenarioResults(
     };
   }
 
-  if (inputs.amortizationStrategy === "monthly") {
-    const comparison = compareAmortization({ ...state, method: "PRICE" }, fgtsActive, 0);
-    if (comparison.status === "no-debt") {
-      return { ok: false, error: "Sem dívida a financiar para esta estratégia." };
-    }
-    if (comparison.status === "no-crossing") {
-      return { ok: false, error: "Não há cruzamento entre SAC e PRICE neste prazo." };
-    }
-    if (comparison.status !== "ready" || !comparison.amortize.payoff) {
-      return { ok: false, error: "A quitação não ocorre no prazo simulado para amortização mensal." };
-    }
-    const payoff = comparison.amortize.payoff;
-    const activeRows = comparison.amortize.schedule.slice(0, payoff.month);
-    const firstRow = activeRows[0];
-    const lastRow = activeRows.at(-1);
-    const previous = activeRows.at(-2);
-    return {
-      ok: true,
-      results: {
-        financedAmount: Math.max(0, inputs.property - inputs.entry),
-        totalOutOfPocket: payoff.cashApplied,
-        fgtsUsed: payoff.fgtsUsed,
-        totalInterest: payoff.totalInterest,
-        firstPayment: firstRow ? firstRow.payment + firstRow.extra : 0,
-        lastPayment: lastRow ? lastRow.payment + lastRow.extra : 0,
-        penultimatePayment: previous ? previous.payment + previous.extra : undefined,
-        averagePayment: payoff.month > 0 ? (payoff.payments + payoff.extras) / payoff.month : 0,
-        payoffMonths: payoff.month,
-        payoffDate: computePayoffDate(now, payoff.month),
-      },
-    };
-  }
-
-  if (inputs.investmentRate === null) {
+  const monthly = inputs.amortizationStrategy === "monthly";
+  const rate = monthly ? 0 : inputs.investmentRate;
+  if (rate === null) {
     return { ok: false, error: "Informe a rentabilidade anual nas configurações para acumular e amortizar no cruzamento." };
   }
-  const comparison = compareAmortization({ ...state, method: "PRICE" }, fgtsActive, inputs.investmentRate);
+  const comparison = compareAmortization({ ...state, method: "PRICE" }, fgtsActive, rate);
   if (comparison.status === "no-debt") {
     return { ok: false, error: "Sem dívida a financiar para esta estratégia." };
   }
   if (comparison.status === "no-crossing") {
     return { ok: false, error: "Não há cruzamento entre SAC e PRICE neste prazo." };
   }
-  if (comparison.status !== "ready" || !comparison.invest.payoff) {
+  const plan = comparison.status === "ready" ? (monthly ? comparison.amortize : comparison.invest) : null;
+  if (!plan?.payoff) {
     return { ok: false, error: "A quitação não ocorre no prazo simulado para esta estratégia." };
   }
-  const payoff = comparison.invest.payoff;
-  const activeRows = comparison.invest.schedule.slice(0, payoff.month);
-  const firstRow = activeRows[0];
-  const lastRow = activeRows.at(-1);
-  const previous = activeRows.at(-2);
+  const payoff = plan.payoff;
+  const payments = plan.schedule.slice(0, payoff.month).map(row => row.payment + row.extra);
   return {
     ok: true,
+    payments,
     results: {
       financedAmount: Math.max(0, inputs.property - inputs.entry),
       totalOutOfPocket: payoff.cashApplied,
       fgtsUsed: payoff.fgtsUsed,
       totalInterest: payoff.totalInterest,
-      firstPayment: firstRow ? firstRow.payment + firstRow.extra : 0,
-      lastPayment: lastRow ? lastRow.payment + lastRow.extra : 0,
-      penultimatePayment: previous ? previous.payment + previous.extra : undefined,
+      firstPayment: payments[0] ?? 0,
+      lastPayment: payments.at(-1) ?? 0,
+      penultimatePayment: payments.at(-2),
       averagePayment: payoff.month > 0 ? (payoff.payments + payoff.extras) / payoff.month : 0,
       payoffMonths: payoff.month,
       payoffDate: computePayoffDate(now, payoff.month),
     },
   };
+}
+
+export type ScenarioInstallments = FinancingScenario & {
+  payments: number[];
+  original: number[];
+};
+
+export function scenarioInstallments(scenario: FinancingScenario, includeFgts: boolean): ScenarioInstallments | null {
+  const inputs: ScenarioInputs = { ...scenario.inputs, includeFgts, fgtsMode: "PRESTACAO" };
+  const projection = calculateScenarioResults(inputs, new Date(scenario.createdAt));
+  if (!projection.ok) return null;
+  const { results, payments } = projection;
+  // Only the original contract has a payment to strike out after early payoff.
+  const original = payments.length < inputs.termMonths
+    ? calculate(inputs, false).schedule.map(row => row.payment)
+    : payments;
+  return { ...scenario, inputs, results, payments, original };
 }
 
 export function createScenarioSnapshot(params: {

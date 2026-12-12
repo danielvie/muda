@@ -3,7 +3,7 @@ import { updateFinancing, type FinancingField, type FinancingState } from "./fin
 export const VALUE_PREFERENCES_KEY = "muda.financing.valuePreferences.v1";
 export const DEFAULT_FINANCING_STATE: Readonly<FinancingState> = Object.freeze({
   property: 800000, entry: 120000, financingRate: 10, termMonths: 420,
-  fgtsSalary: 0, fgtsSalaryGrowth: 0, fgtsMode: "PRAZO", method: "SAC",
+  fgtsSalary: 0, fgtsSalaryGrowth: 0, fgtsMode: "PRESTACAO", method: "SAC",
 });
 export type ValuePreferences = Partial<Pick<FinancingState, FinancingField>>;
 export type ValuePreferenceResult = { ok: true; preferences: ValuePreferences } | { ok: false; error: string };

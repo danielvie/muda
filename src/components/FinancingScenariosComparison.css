@@ -290,6 +290,144 @@
   color: var(--scenario-blue);
 }
 
+.scenarios-view {
+  display: flex;
+  justify-self: center;
+  width: min(390px, 100%);
+  padding: 4px;
+  border-radius: 10px;
+  background: #e6eef4;
+}
+
+.scenarios-view button {
+  flex: 1;
+  min-height: 36px;
+  padding: 6px;
+  color: var(--scenario-muted);
+}
+
+.scenarios-view button[aria-pressed=true] {
+  background: white;
+  color: var(--scenario-blue);
+  box-shadow: 0 1px 3px #26496425;
+}
+
+.scenarios-fgts label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scenarios-fgts input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--scenario-blue);
+}
+
+.scenarios-years {
+  --inset: clamp(5px, 2cqw, 16px);
+  --size: clamp(11px, 3.35cqw, 14px);
+  overflow: hidden;
+}
+
+.scenarios-years-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px var(--inset);
+}
+
+.scenarios-years-title, .scenarios-years-title button {
+  font-size: var(--size);
+}
+
+.scenarios-years .scenarios-year-grid {
+  display: grid;
+  grid-template-columns: 22% 26% 26% 26%;
+  gap: 0;
+  width: 100%;
+  padding: 0;
+  border-radius: 0;
+  font-size: var(--size);
+  font-weight: 650;
+}
+
+.scenarios-years .scenarios-year-head {
+  background: #f4f8fb;
+  color: var(--scenario-muted);
+}
+
+.scenarios-years button[aria-expanded=true] {
+  background: #e7f2fb;
+}
+
+.scenarios-years button:focus-visible {
+  outline-offset: -3px;
+}
+
+.scenarios-years button[aria-expanded=true] svg {
+  transform: rotate(180deg);
+}
+
+.scenarios-years button.scenarios-year-grid {
+  border-top: 1px solid var(--scenario-line);
+}
+
+.scenarios-years :is(th, td), .scenarios-year-grid > span {
+  padding: 9px var(--inset) 9px 0;
+  text-align: right;
+  font-size: var(--size);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.scenarios-years :is(th, td) {
+  border-top: 1px solid #e5edf2;
+  font-weight: 600;
+}
+
+.scenarios-years th {
+  color: var(--scenario-muted);
+}
+
+.scenarios-years th:first-child, .scenarios-year-grid > :first-child {
+  padding-inline: var(--inset) 0;
+  text-align: left;
+  width: 22%;
+}
+
+.scenarios-year-grid > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.scenarios-years button.scenarios-year-grid > :first-child {
+  color: var(--scenario-blue);
+}
+
+.scenarios-year-grid svg {
+  width: var(--size);
+}
+
+.scenarios-years small {
+  display: block;
+  font-size: 0.9em;
+  color: var(--scenario-muted);
+}
+
+.scenarios-years s {
+  color: var(--scenario-muted);
+  text-decoration: line-through;
+}
+
 .scenarios-comparison .scenarios-config-table :is(th, td) {
   padding: 10px 21px;
   text-align: right;

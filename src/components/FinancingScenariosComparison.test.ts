@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import type { FinancingState } from "../financingControls.ts";
-import { createScenarioSnapshot } from "../financingScenarios.ts";
+import { createScenarioSnapshot, scenarioInstallments } from "../financingScenarios.ts";
 import type { FinancingScenariosComparisonProps } from "./FinancingScenariosComparison.tsx";
 
 const hooks = registerHooks({
@@ -24,7 +24,7 @@ const hooks = registerHooks({
     return nextLoad(url, context);
   },
 });
-const { default: FinancingScenariosComparison } = await import("./FinancingScenariosComparison.tsx");
+const { default: FinancingScenariosComparison, YearlyPayments } = await import("./FinancingScenariosComparison.tsx");
 hooks.deregister();
 
 const noopProps: Omit<FinancingScenariosComparisonProps, "scenarios"> = {
@@ -90,6 +90,9 @@ test("duel uses only the chosen pair and reverses the signed differences", () =>
   assert.match(forward, /Editar B/);
   assert.match(forward, /Editar C/);
   assert.match(forward, /Inverter/);
+  assert.match(forward, /Resumo/);
+  assert.match(forward, /Prestações/);
+  assert.doesNotMatch(forward, /Ano 1</);
   assert.match(forward, /\+\s*R\$\s*40\.000/);
   assert.match(reverse, /[−-]\s*R\$\s*40\.000/);
   assert.doesNotMatch(forward, /999\.000|15\.000/);
@@ -106,6 +109,27 @@ test("the duel shows the payment before settlement and skips differences when it
   assert.ok(row);
   assert.ok(row.includes(Math.round(price.results.firstPayment).toLocaleString("pt-BR")));
   assert.equal(row.match(/Não se aplica/g)?.length, 2);
+});
+
+test("yearly payments show the original amount struck out only after payoff, without changing saved inputs", () => {
+  const saved = version("SAC", { termMonths: 36, fgtsSalary: 200000 });
+  const a = scenarioInstallments(saved, true);
+  const b = scenarioInstallments(version("PRICE", { termMonths: 48, method: "PRICE" }), false);
+  assert.ok(a && b);
+  assert.equal(saved.inputs.fgtsMode, "PRAZO");
+  assert.equal(a.inputs.fgtsMode, "PRESTACAO");
+  assert.equal(a.payments.length, 24);
+  assert.equal(b.payments.length, 48);
+  const reduced = scenarioInstallments(b, true);
+  assert.ok(reduced);
+  assert.equal(reduced.payments[23], b.payments[23]);
+  assert.ok(reduced.payments[24] < b.payments[24]);
+  assert.equal(b.results.fgtsUsed, 0);
+  const html = renderToStaticMarkup(createElement(YearlyPayments, { base: a, option: b, letters: ["A", "B"] }));
+  assert.match(html, /Ano 4</);
+  assert.equal(html.match(/<s>/g)?.length, 1);
+  assert.match(html, /<s>R\$[^<]+<\/s><small>Quitado<\/small>/);
+  assert.doesNotMatch(html, /200\.000/);
 });
 
 test("equal versions report a tie rather than savings", () => {

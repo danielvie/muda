@@ -18,6 +18,7 @@ function memory(initial: Record<string, string> = {}) {
 test("without value preferences startup uses original defaults and never writes", () => {
   const store = memory();
   assert.deepEqual(resolveValuePreferences(readValuePreferences(store)), DEFAULT_FINANCING_STATE);
+  assert.equal(DEFAULT_FINANCING_STATE.fgtsMode, "PRESTACAO");
   assert.deepEqual(store.writes, []);
 });
 
