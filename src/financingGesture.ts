@@ -24,6 +24,27 @@ export function controlSpec(field: FinancingField, state: FinancingState, automa
     step: spec.step, monetary: spec.monetary,
   };
 }
+export function rulerSteps(spec: ControlSpec) {
+  return spec.monetary ? [100000, 10000, 1000] : spec.step === 1 ? [5, 2, 1] : [1, 0.1, 0.01];
+}
+
+// Fine zoom is independent of the ruler tick. Count rates in hundredths of a point.
+export function fineRange(spec: ControlSpec, width = spec.monetary ? 20000 : spec.step === 1 ? 20 : 2, zoom = 1): Bounds {
+  const scale = spec.monetary || spec.step === 1 ? 1 : 100;
+  // A narrower saved range must never grow when zooming in.
+  const minimum = Math.min(width, 4 / scale);
+  const target = zoom < 1 ? Math.max(minimum, Math.floor(clean(width * scale * zoom)) / scale) : width * zoom;
+  const size = Math.min(spec.max - spec.min, target);
+  const start = spec.value - Math.floor(clean(size * scale / 2)) / scale;
+  const min = clamp(spec.step === 1 ? Math.floor(start) : clean(start), spec.min, spec.max - size);
+  return { min: clean(min), max: clean(min + size) };
+}
+
+export function fineStep(spec: ControlSpec, bounds: Bounds) {
+  const scale = spec.monetary || spec.step === 1 ? 1 : 100;
+  return Math.max(1, Math.ceil(clean((bounds.max - bounds.min) * scale / 200))) / scale;
+}
+
 export function normalizeControlRange(bounds: Bounds, spec: ControlSpec): Bounds {
   let min = clamp(Number.isFinite(bounds.min) ? bounds.min : spec.min, spec.min, spec.value);
   let max = clamp(Number.isFinite(bounds.max) ? bounds.max : spec.max, spec.value, spec.max);

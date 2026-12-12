@@ -12,8 +12,7 @@ import { calculate, calculateSacPriceScenario, type Calculation } from "../finan
 import { buildFinancingDetailRows } from "../financingDetails.ts";
 import FinancingPanel, { type ScenarioActions } from "./FinancingPanel.tsx";
 import { updateFinancing, type Bounds, type FinancingField, type FinancingState } from "../financingControls.ts";
-import { normalizeControlRanges, type ControlRanges } from "../financingGesture.ts";
-import { readRangePreferences, resolveRangePreferences, saveRangePreference, restoreRangePreference, type RangePreferences, type PreferenceResult } from "../financingRangePreferences.ts";
+import { readRangePreferences, saveRangePreference, restoreRangePreference, type RangePreferences, type PreferenceResult } from "../financingRangePreferences.ts";
 import InvestmentProjection from "./InvestmentProjection.tsx";
 import { readEnvironmentPreference, saveEnvironmentPreference, type Environment } from "../environmentPreference.ts";
 import { readValuePreferences, resolveValuePreferences, saveValuePreference, removeValuePreference, type ValuePreferences, type ValuePreferenceResult } from "../financingValuePreferences.ts";
@@ -85,7 +84,7 @@ type LayoutProps = ScenarioActions & {
   rangePreferences: RangePreferences;
   onSaveRangePreference: (field: FinancingField, bounds: Bounds) => PreferenceResult;
   onRestoreRangePreference: (field: FinancingField) => PreferenceResult;
-  ranges: ControlRanges;
+  ranges: RangePreferences;
   onRangeChange: (field: FinancingField, bounds: Bounds) => void;
   state: FinancingState;
   result: Calculation;
@@ -1187,13 +1186,13 @@ export default function FinancingWorkspace() {
       strategy: AmortizationStrategy;
       investmentRate: string;
       salaryHidden: boolean;
-      ranges: ControlRanges;
+      ranges: RangePreferences;
     };
   } | null>(null);
   const [scenarioStorageError, setScenarioStorageError] = useState<string | null>(null);
   const [amortizationStrategy, setAmortizationStrategy] = useState<AmortizationStrategy>("standard");
   const [rangePreferences, setRangePreferences] = useState<RangePreferences>(readRangePreferences);
-  const [controlRanges, setControlRanges] = useState<ControlRanges>(() => resolveRangePreferences(rangePreferences));
+  const [controlRanges, setControlRanges] = useState(rangePreferences);
   const [environment, setEnvironment] = useState<Environment>(readEnvironmentPreference);
   const [environmentMemoryError, setEnvironmentMemoryError] = useState<string | null>(null);
   const onEnvironmentChange = (next: Environment) => {
@@ -1300,10 +1299,6 @@ export default function FinancingWorkspace() {
     setFgtsMemoryFeedback({ ok: result.ok, message: result.ok ? "Salário removido deste campo e da memória. Crescimento anual preservado." : result.error });
     return result.ok;
   };
-  const ranges = normalizeControlRanges(controlRanges, state, false);
-  useEffect(() => {
-    setControlRanges(previous => normalizeControlRanges(previous, state, false));
-  }, [state]);
   const onRangeChange = (field: FinancingField, next: Bounds) => setControlRanges(previous => ({ ...previous, [field]: next }));
   const onSaveRangePreference = (field: FinancingField, bounds: Bounds) => {
     const result = saveRangePreference(field, bounds);
@@ -1474,7 +1469,7 @@ export default function FinancingWorkspace() {
     rangePreferences,
     onSaveRangePreference,
     onRestoreRangePreference,
-    ranges,
+    ranges: controlRanges,
     onRangeChange,
     state,
     result,

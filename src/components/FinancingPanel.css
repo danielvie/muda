@@ -1,8 +1,8 @@
 .financing-panel { font-size:16px; line-height:1.4; width:100%; }
 .financing-panel h1 { margin:0 2px 14px; font-size:28px; font-weight:750; letter-spacing:-.045em; line-height:1.15; }
-.fc-card { border:1px solid var(--lp-line); border-radius:16px; background:var(--lp-paper); overflow:clip; }
-.fc-card-body { padding:16px; display:grid; gap:16px; }
-.fc-payment { padding:18px 20px; background:var(--lp-hero); color:white; display:grid; gap:5px; }
+.fc-card { container-type:inline-size; border:1px solid var(--lp-line); border-radius:16px; background:var(--lp-paper); overflow:clip; }
+.fc-card-body { padding:14px 16px 4px; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.fc-payment { padding:14px 16px 8px; background:var(--lp-hero); color:white; display:grid; grid-template-columns:minmax(0,1fr); gap:4px; }
 .fc-payment-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .fc-payment-heading > span { font-size:14px; color:#e0e8f3; }
 .financing-panel .fc-info-button { width:32px; min-width:32px; height:32px; min-height:32px; padding:0; border-color:#ffffff70; border-radius:50%; background:transparent; color:white; font-size:15px; font-weight:800; line-height:1; }
@@ -10,11 +10,8 @@
 .fc-payment-info { display:grid; gap:8px; margin:6px 0; font-size:12px; color:#e0e8f3; line-height:1.45; }
 .fc-payment-info p { margin:0; }
 .fc-payment-info strong { color:var(--lp-yellow); }
-.fc-payment output { font-size:clamp(28px,10vw,44px); font-weight:800; line-height:1.1; letter-spacing:-.045em; color:var(--lp-yellow); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.fc-payment output { font-size:clamp(29px,8.7cqw,38px); font-weight:750; line-height:1.15; letter-spacing:-.04em; color:white; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .fc-payment small { font-size:13px; color:#e0e8f3; }
-.financing-panel .fc-save-study { min-height:48px; background:transparent; color:white; border-color:#e0e8f3; white-space:nowrap; }
-.financing-panel .fc-save-study:hover,.financing-panel .fc-save-study:active { background:#ffffff18; border-color:white; }
-.fc-save-status { flex:0 1 auto !important; font-size:12px; color:#e0e8f3; }
 .financing-panel button { min-height:48px; min-width:48px; border:1px solid var(--lp-line); border-radius:9px; padding:10px 12px; font-size:15px; font-weight:650; cursor:pointer; background:var(--lp-paper); color:var(--lp-ink); touch-action:manipulation; }
 .financing-panel button:hover { border-color:var(--lp-accent); }
 .financing-panel button:active { background:color-mix(in srgb,var(--lp-accent) 12%,var(--lp-paper)); }
@@ -38,36 +35,28 @@
 .financing-panel .fc-entry-shortcut b { font-size:12px; line-height:1; }
 .fc-help { font-size:12px; color:var(--lp-muted); line-height:1.45; }
 .fc-warning { padding:10px; border:1px solid var(--lp-line); font-size:13px; }
-.fc-adjustment { display:grid; gap:8px; }
-.fc-input-label { display:flex; align-items:baseline; justify-content:space-between; font-size:15px; font-weight:650; }
-.fc-input-label small { color:var(--lp-muted); font-size:12px; font-weight:500; }
-.fc-number-row input { width:100%; min-width:0; height:58px; border:1px solid var(--lp-line); border-radius:9px; padding:8px 10px; font-size:28px; font-weight:650; font-variant-numeric:tabular-nums; background:var(--lp-bg); color:var(--lp-ink); }
-.fc-method { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; border-top:1px solid #ffffff30; padding-top:12px; }
-.fc-method > span { flex:1 1 auto; min-width:0; font-size:14px; color:#e0e8f3; }
-.fc-method .fc-save-status:empty { display:none; }
-.fc-method-error { flex-basis:100%; margin:0; font-size:12px; color:#ffe1d5; }
-.financing-panel .fc-method button { min-width:76px; min-height:48px; background:transparent; color:white; border-color:#ffffff70; }
-.financing-panel .fc-method button:hover { border-color:white; background:#ffffff18; }
-.financing-panel .fc-method button[aria-pressed=true] { background:var(--lp-yellow); color:var(--lp-hero); border-color:var(--lp-yellow); }
-.fc-comparison-actions { display:grid; gap:10px; margin-top:8px; border-top:1px solid #ffffff24; padding-top:12px; }
-.fc-strategy-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.fc-strategy-row > span { font-size:12px; color:#e0e8f3; }
-.fc-strategy-pills { display:flex; flex-wrap:wrap; gap:6px; }
-.financing-panel .fc-strategy-pill { min-width:0; min-height:34px; padding:5px 10px; border-radius:7px; border-color:#ffffff55; background:transparent; color:#e0e8f3; font-size:12px; font-weight:650; }
-.financing-panel .fc-strategy-pill:hover { border-color:white; background:#ffffff18; }
-.financing-panel .fc-strategy-pill[aria-pressed=true] { background:var(--lp-yellow); color:var(--lp-hero); border-color:var(--lp-yellow); }
-.fc-comparison-cta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.fc-method { display:flex; align-items:center; gap:8px; margin-top:10px; }
+.fc-method > div { display:flex; flex:1; padding:3px; border-radius:10px; background:#101f244f; }
+.fc-method select { flex:1.55; min-width:0; height:42px; padding:0 6px; border:1px solid #ffffff50; border-radius:9px; color:white; background:#ffffff06; font-size:clamp(11px,3.55cqw,14px); font-weight:650; text-overflow:ellipsis; }
+.fc-method option { color:var(--lp-ink); background:var(--lp-paper); }
+.financing-panel .fc-method button { flex:1; min-width:0; min-height:36px; border:none; padding:0 3px; background:none; color:white; font-size:clamp(11px,3.55cqw,14px); border-radius:7px; }
+.financing-panel .fc-method button[aria-pressed=true] { background:var(--lp-yellow); color:var(--lp-hero); }
+.fc-comparison-cta { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); margin-top:9px; padding-top:5px; border-top:1px solid #ffffff30; }
+.financing-panel .fc-comparison-cta button { display:flex; align-items:center; justify-content:center; gap:clamp(3px,1.3cqw,7px); min-height:44px; min-width:0; border:none; padding:0; color:#e0e8f3; background:none; font-size:clamp(12px,3.6cqw,15px); white-space:nowrap; }
+.financing-panel .fc-comparison-cta .fc-save-study { color:var(--lp-yellow); }
+.financing-panel .fc-comparison-cta button:hover,.financing-panel .fc-method button[aria-pressed=false]:hover { background:#ffffff18; }
+.fc-method-error,.fc-comparison-feedback-error { margin:0; font-size:13px; line-height:1.4; color:#ffe1d5; }
+.fc-preferences { border-top:1px solid var(--lp-line); }
+.fc-preferences > summary { min-height:44px; display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:var(--lp-muted); font-weight:650; }
+.fc-preferences > summary::-webkit-details-marker { display:none; }
+.fc-preferences > summary::after { content:""; width:7px; height:7px; margin:0 5px 3px auto; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+.fc-preferences[open] > summary::after { transform:rotate(225deg); margin-bottom:-3px; }
+.fc-preferences > :not(summary) { margin:0 0 10px; }
 .fc-edit-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
 .fc-edit-heading h1 { margin:0; font-size:clamp(21px,6vw,26px); }
 .financing-panel .fc-edit-heading button { background:transparent; color:var(--lp-accent); border:none; font-size:14px; padding:0 6px; }
 .fc-version-name { display:grid; gap:4px; font-size:13px; font-weight:600; color:var(--lp-muted); }
 .fc-version-name input { width:100%; min-width:0; padding:9px 12px; font:inherit; font-size:16px; color:var(--lp-ink); border:1px solid var(--lp-line); border-radius:9px; }
-.financing-panel .fc-add-comparison { min-height:44px; padding:9px 14px; background:var(--lp-yellow); color:var(--lp-hero); border-color:var(--lp-yellow); font-size:14px; font-weight:750; }
-.financing-panel .fc-add-comparison:hover,.financing-panel .fc-add-comparison:active { background:color-mix(in srgb,var(--lp-yellow) 86%,white); border-color:white; }
-.financing-panel .fc-open-comparison { min-height:44px; padding:9px 12px; background:transparent; color:#e0e8f3; border-color:#ffffff55; font-size:13px; font-weight:650; }
-.financing-panel .fc-open-comparison:hover,.financing-panel .fc-open-comparison:active { background:#ffffff18; border-color:white; color:white; }
-.financing-panel .fc-comparison-cta button { min-width:0; padding:8px 4px; font-size:clamp(12px,3.5vw,14px); }
-.fc-comparison-feedback-error { margin:0; font-size:13px; line-height:1.4; color:#ffe1d5; }
 .fc-costs { padding:14px 16px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; border-top:1px solid var(--lp-line); }
 .fc-costs dt { font-size:13px; color:var(--lp-muted); }
 .fc-costs dd { font-size:17px; font-weight:700; margin-top:3px; overflow-wrap:anywhere; }
@@ -75,4 +64,4 @@
 .financing-details { border:1px solid var(--lp-line); border-radius:12px; padding:0 16px; background:var(--lp-paper); font-size:15px; }
 .financing-details > summary { cursor:pointer; min-height:48px; padding:14px 0; }
 .financing-save { min-height:48px; border:1px solid var(--lp-line); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:14px; }
-@media(max-width:360px) { .fc-card-body { padding:12px; gap:12px; } .fc-targets button { padding:8px; } .fc-targets button strong,.fc-costs dd { font-size:15px; } }
+@container(max-width:350px) { .fc-card-body { padding:11px 11px 2px; } .fc-payment { padding:10px 11px 6px; } .fc-comparison-cta svg { width:15px; } .fc-targets button { padding:8px; } .fc-targets button strong,.fc-costs dd { font-size:15px; } }

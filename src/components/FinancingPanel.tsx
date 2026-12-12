@@ -1,15 +1,15 @@
 import { useEffect, useId, useState } from "react";
 import { minimumEntry, formatFinancingNumber, parseFinancingNumber, snapFinancingValue, type Bounds, type FinancingField, type FinancingState } from "../financingControls.ts";
-import { FINANCING_FIELDS, controlSpec, normalizeControlRange, resetControlRange, type ControlRanges } from "../financingGesture.ts";
-import FinancingRangeControl from "./FinancingRangeControl.tsx";
+import { FINANCING_FIELDS, controlSpec, fineRange } from "../financingGesture.ts";
+import "./FinancingPanel.css";
+import FinancingAdjustment, { PanelIcon } from "./FinancingAdjustment.tsx";
 import FinancingCrossing from "./FinancingCrossing.tsx";
 import FinancingRangePreferences from "./FinancingRangePreferences.tsx";
 import FinancingValuePreference from "./FinancingValuePreference.tsx";
 import type { ValuePreferences, ValuePreferenceResult } from "../financingValuePreferences.ts";
-import { resolveRangePreferences, type RangePreferences, type PreferenceResult } from "../financingRangePreferences.ts";
+import type { RangePreferences, PreferenceResult } from "../financingRangePreferences.ts";
 import { formatMonths } from "../format.ts";
 import type { AmortizationStrategy, ScenarioResults } from "../financingScenarios.ts";
-import "./FinancingPanel.css";
 
 export type ScenarioActions = {
   editing: { letter: string; name: string; preview: ScenarioResults | null } | null;
@@ -31,7 +31,7 @@ type Props = ScenarioActions & {
   investmentRate: string;
   equalizationMonth: number | null;
   update: (patch: Partial<FinancingState>) => void;
-  ranges: ControlRanges;
+  ranges: RangePreferences;
   onRangeChange: (field: FinancingField, bounds: Bounds) => void;
   saveStudy: () => void;
   amortizationStrategy: AmortizationStrategy;
@@ -45,18 +45,14 @@ function display(key: FinancingField, value: number) {
 
 /** Keep incomplete typing local; focusing an automatic entry must not round it away. */
 function AmountInput({ id, value, min, max, step, monetary, onChange }: { id: string; value: number; min: number; max: number; step: number; monetary: boolean; onChange: (value: number) => void }) {
-  const [draft, setDraft] = useState(() => formatFinancingNumber(value, monetary));
-  const [dirty, setDirty] = useState(false);
-  useEffect(() => { setDraft(formatFinancingNumber(value, monetary)); setDirty(false); }, [value, monetary]);
+  const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
-    if (!dirty) return;
+    if (draft === null) return;
     const parsed = parseFinancingNumber(draft);
-    setDirty(false);
-    if (!Number.isFinite(parsed)) { setDraft(formatFinancingNumber(value, monetary)); return; }
-    const next = snapFinancingValue(parsed, step, min, max);
-    setDraft(formatFinancingNumber(next, monetary)); onChange(next);
+    setDraft(null);
+    if (Number.isFinite(parsed)) onChange(snapFinancingValue(parsed, step, min, max));
   };
-  return <input id={id} type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={draft} onChange={e => { setDraft(e.target.value); setDirty(true); }} onBlur={commit} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
+  return <input id={id} type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={draft ?? formatFinancingNumber(value, monetary)} onChange={e => setDraft(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
 }
 
 export default function FinancingPanel(props: Props) {
@@ -79,25 +75,22 @@ export default function FinancingPanel(props: Props) {
   }, [feedback]);
   const field = FINANCING_FIELDS.find(candidate => candidate.key === selected)!;
   const spec = controlSpec(selected, state, false);
-  const bounds = normalizeControlRange(props.ranges[selected], spec);
-  const defaults = resolveRangePreferences(props.rangePreferences);
-  const defaultApplied = resetControlRange(selected, state, false, defaults);
+  const fit = (range?: Bounds) => {
+    if (!range || range.min === range.max) return fineRange(spec);
+    if (range.min <= spec.value && range.max >= spec.value && range.max <= spec.max) return range;
+    return fineRange(spec, range.max - range.min);
+  };
+  const bounds = fit(props.ranges[selected]);
+  const saved = props.rangePreferences[selected];
+  const defaults = fit(saved);
+  const setRange = (range: Bounds) => props.onRangeChange(selected, range);
+  const format = (value: number) => spec.monetary && !Number.isInteger(value) ? `R$ ${formatFinancingNumber(value, true)}` : display(selected, value);
   const id = useId();
   const paymentInfoId = `${id}-payment-info`;
   const floor = minimumEntry(state.property);
-  const change = (value: number) => {
-    if (!Number.isFinite(value)) return;
-    const next = Math.max(spec.min, Math.min(spec.max, value));
-    update({ [selected]: selected === "termMonths" ? next * 12 : next });
-  };
-  const stepLabel = selected === "financingRate" ? "0,1 p.p." : selected === "termMonths" ? "1 ano" : money(field.step);
-  const rangeProps = {
-    label: field.label, spec, bounds, stepLabel,
-    format: (value: number) => display(selected, value),
-    onChange: (value: number, nextBounds: Bounds) => { change(value); props.onRangeChange(selected, nextBounds); },
-    onBoundsChange: (nextBounds: Bounds) => props.onRangeChange(selected, nextBounds),
-    onResetRange: () => props.onRangeChange(selected, defaultApplied),
-    onSaveRange: () => props.onSaveRangePreference(selected, bounds),
+  const change = (value: number, originalEntry?: number) => {
+    if (selected === "property" && originalEntry !== undefined) update({ property: value, entry: originalEntry });
+    else update({ [selected]: selected === "termMonths" ? value * 12 : value });
   };
   return <section className="financing-panel">
     {props.editing ? (
@@ -128,59 +121,34 @@ export default function FinancingPanel(props: Props) {
           <p><FinancingCrossing month={props.equalizationMonth} /></p>
           <p>Principal e juros, {includeFgts && result.fgtsAmortization > 0.005 ? `com FGTS no modo ${state.fgtsMode === "PRAZO" ? "reduzir prazo" : "reduzir prestação"}` : "sem FGTS"}, sem TR ou outro indexador, seguros e tarifas. Taxa efetiva anual. Não é cotação CAIXA; confira a simulação contratual.</p>
         </div>}
-        <div className="fc-method" role="group" aria-label="Sistema de amortização">
-          {!props.editing && <button type="button" className="fc-save-study" onClick={() => { props.saveStudy(); setSavedState(state); }}>Salvar estudo</button>}
-          <div className={props.editing ? "flex grow gap-2 [&>button]:flex-1" : "flex gap-2 grow justify-end"}>
+        <div className="fc-method">
+          <div role="group" aria-label="Sistema de amortização">
             {(["SAC", "PRICE"] as const).map(method => <button type="button" key={method} aria-pressed={state.method === method} onClick={() => update({ method })}>{method}</button>)}
           </div>
-          <span className="fc-save-status" role="status">{savedState === state ? "Adicionado aos estudos." : ""}</span>
-          {props.methodMemoryError && <p className="fc-method-error" role="alert">{props.methodMemoryError}</p>}
+          {state.method === "PRICE" && <select aria-label="Estratégia de amortização para comparação" value={props.amortizationStrategy}
+            onChange={event => props.onAmortizationStrategyChange(event.target.value as AmortizationStrategy)}>
+            <option value="standard">Padrão</option>
+            <option value="monthly">Amortizar mensal</option>
+            <option value="crossing">Acumular no cruzamento</option>
+          </select>}
         </div>
-        <div className="fc-comparison-actions">
-          {state.method === "PRICE" && (
-            <div className="fc-strategy-row" role="group" aria-label="Estratégia de amortização para comparação">
-              <span>Estratégia:</span>
-              <div className="fc-strategy-pills">
-                {([
-                  ["standard", "Padrão"],
-                  ["monthly", "Amortizar mensal"],
-                  ["crossing", "Acumular no cruzamento"],
-                ] as const).map(([strategyKey, label]) => (
-                  <button
-                    type="button"
-                    key={strategyKey}
-                    className="fc-strategy-pill"
-                    aria-pressed={props.amortizationStrategy === strategyKey}
-                    onClick={() => props.onAmortizationStrategyChange(strategyKey)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
+        {props.methodMemoryError && <p className="fc-method-error" role="alert">{props.methodMemoryError}</p>}
+        <div className="fc-comparison-cta">
+          {!props.editing && <button type="button" className="fc-save-study" aria-label="Salvar estudo" aria-live="polite" onClick={() => { props.saveStudy(); setSavedState(state); }}>
+            <PanelIcon name="save" />{savedState === state ? "Salvo" : "Estudo"}
+          </button>}
+          <button type="button" className="fc-add-comparison" aria-live="polite" onClick={() => save()}>
+            {props.editing ? "Salvar alterações" : feedback?.ok ? "Adicionado" : <><PanelIcon name="add" />Adicionar</>}
+          </button>
+          {props.editing ? (
+            <button type="button" className="fc-open-comparison" onClick={() => save(true)}>Salvar cópia</button>
+          ) : (
+            <button type="button" className="fc-open-comparison" onClick={props.onOpenComparison}><PanelIcon name="compare" />Comparar</button>
           )}
-          <div className="fc-comparison-cta">
-            <button
-              type="button"
-              className="fc-add-comparison"
-              aria-live="polite"
-              onClick={() => save()}
-            >
-              {props.editing ? "Salvar alterações" : feedback?.ok ? "Adicionado" : "+ Adicionar"}
-            </button>
-            {props.editing ? (
-              <button type="button" className="fc-open-comparison" onClick={() => save(true)}>Salvar cópia</button>
-            ) : (
-              <button type="button" className="fc-open-comparison" onClick={props.onOpenComparison}>Comparar →</button>
-            )}
-          </div>
-          {feedback && !feedback.ok && <p className="fc-comparison-feedback-error" role="alert">{feedback.error}</p>}
         </div>
+        {feedback && !feedback.ok && <p className="fc-comparison-feedback-error" role="alert">{feedback.error}</p>}
       </div>
       <div className="fc-card-body">
-        <label className="fc-version-name">Nome da versão
-          <input value={name} onChange={event => setName(event.target.value)} placeholder="Automático" />
-        </label>
         <div className="fc-targets" role="group" aria-label="Escolha o que ajustar">
           {FINANCING_FIELDS.map(candidate => candidate.key === "entry" ? (
             <div className={`fc-entry-target${state.entry < floor ? " fc-entry-target-under" : ""}`} key={candidate.key}>
@@ -206,19 +174,25 @@ export default function FinancingPanel(props: Props) {
           ))}
         </div>
         {state.entry > state.property && <p role="status" className="fc-warning">A entrada supera o valor do imóvel. Não há saldo a financiar; ajuste a entrada se necessário.</p>}
-        <div className="fc-adjustment">
-          <label className="fc-input-label" htmlFor={id}><span>{field.label}</span><small>{field.unit}</small></label>
-          <div className="fc-number-row"><AmountInput key={selected} id={id} value={spec.value} min={spec.min} max={spec.max} step={field.step} monetary={field.monetary} onChange={change} /></div>
-          <p className="fc-help">Se digitar, confirme com Enter ou saia do campo.</p>
-          <FinancingValuePreference key={`value-${selected}`} label={field.label} value={state[selected]} saved={props.valuePreferences[selected]}
+        <FinancingAdjustment key={selected} id={id} label={field.label} unit={field.unit} entry={state.entry} spec={spec}
+          bounds={bounds} defaults={defaults} format={format} onChange={change} onRangeChange={setRange}>
+          <AmountInput id={id} value={spec.value} min={spec.min} max={spec.max} step={selected === "termMonths" ? 1 : 0.01} monetary={field.monetary}
+            onChange={value => { change(value); setRange(fineRange({ ...spec, value }, bounds.max - bounds.min)); }} />
+        </FinancingAdjustment>
+        <details className="fc-preferences">
+          <summary><PanelIcon name="settings" />Nome e preferências</summary>
+          <label className="fc-version-name">Nome da versão
+            <input value={name} onChange={event => setName(event.target.value)} placeholder="Automático" />
+          </label>
+          <FinancingValuePreference key={selected} label={field.label} value={state[selected]} saved={props.valuePreferences[selected]}
             format={value => display(selected, selected === "termMonths" ? value / 12 : value)}
             onSave={() => props.onSaveValuePreference(selected)} onRemove={() => props.onRemoveValuePreference(selected)}
-            render={(action, details) => <FinancingRangeControl {...rangeProps} valuePreferenceAction={action} valuePreferenceDetails={details} />} />
+            render={(action, details) => <>{action}{details}</>} />
           {selected === "entry" && props.valuePreferences.entry !== undefined && props.valuePreferences.entry > state.property && <p className="fc-help">Ao abrir a calculadora, a entrada fica limitada ao valor inicial do imóvel. O padrão salvo é preservado.</p>}
-          <FinancingRangePreferences key={`preferences-${selected}`} field={selected} label={field.label} unit={field.unit} monetary={field.monetary} current={bounds} saved={defaults[selected]} applied={defaultApplied} customized={props.rangePreferences[selected] !== undefined} format={rangeProps.format}
+          <FinancingRangePreferences key={`preferences-${selected}`} field={selected} label={field.label} unit={field.unit} monetary={field.monetary} current={bounds} saved={saved ?? defaults} applied={defaults} customized={saved !== undefined} format={format}
             onSave={next => props.onSaveRangePreference(selected, next)}
             onRestore={() => props.onRestoreRangePreference(selected)} />
-        </div>
+        </details>
       </div>
       <dl className="fc-costs">
         <div><dt>Financiado</dt><dd>{money(result.financedAmount)}</dd></div>

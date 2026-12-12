@@ -3,10 +3,38 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_CONTROL_RANGES, FINANCING_FIELDS, controlSpec, cropControlRange, gestureBounds,
   moveFinancingGesture, normalizeControlRange, normalizeControlRanges, startFinancingGesture,
-  sliderControlValue, sliderControlKey, resetControlRange,
+  sliderControlValue, sliderControlKey, resetControlRange, fineRange, fineStep, rulerSteps,
 } from "./financingGesture.ts";
 import { updateFinancing, type FinancingState } from "./financingControls.ts";
 const state: FinancingState = { property: 800000, entry: 120000, financingRate: 10, termMonths: 420, fgtsSalary: 0, fgtsSalaryGrowth: 0, fgtsMode: "PRAZO", method: "SAC" };
+
+test("ruler ticks are independent of zoom, which never widens a narrow monetary range", () => {
+  const spec = controlSpec("property", state, false);
+  assert.deepEqual(rulerSteps(spec), [100000, 10000, 1000]);
+  let bounds = fineRange(spec);
+  assert.deepEqual(bounds, { min: 790000, max: 810000 });
+  assert.equal(fineStep(spec, bounds), 100);
+  for (let i = 0; i < 15; i++) {
+    const width = bounds.max - bounds.min;
+    bounds = fineRange(spec, width, 0.5);
+    assert.ok(bounds.max - bounds.min <= width);
+    assert.ok(bounds.min <= spec.value && bounds.max >= spec.value);
+  }
+  assert.deepEqual(bounds, { min: 799998, max: 800002 });
+  assert.equal(fineStep(spec, bounds), 1);
+  assert.deepEqual(fineRange(spec, 2, 0.5), { min: 799999, max: 800001 });
+  assert.deepEqual(fineRange({ ...spec, value: 901500 }, 4), { min: 901498, max: 901502 });
+});
+
+test("fine adjustment respects entry limits, hundredths of a point and whole years", () => {
+  const entry = controlSpec("entry", { ...state, entry: 800000 }, false);
+  assert.deepEqual(fineRange(entry), { min: 780000, max: 800000 });
+  assert.deepEqual(fineRange({ ...entry, value: 0, max: 0 }), { min: 0, max: 0 });
+  const rate = controlSpec("financingRate", { ...state, financingRate: 10.37 }, false);
+  assert.deepEqual(fineRange(rate, 0.04, 0.5), { min: 10.35, max: 10.39 });
+  assert.equal(fineStep(rate, fineRange(rate)), 0.01);
+  assert.deepEqual(fineRange(controlSpec("termMonths", state, false), 5), { min: 33, max: 38 });
+});
 
 for (const field of FINANCING_FIELDS) {
   test(`${field.key}: horizontal movement uses the field unit and tick`, () => {

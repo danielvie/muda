@@ -1,4 +1,4 @@
-# Financiamento com barra simples e alça Foco
+# Financiamento com régua e ajuste fino
 
 ## Comparar: Duelo Clássico
 
@@ -18,37 +18,31 @@ A área `Entrada mínima de 20%` saiu do painel. O cartão de Entrada mantém a 
 
 O protótipo completo permanece na branch de origem para consulta. A interface principal mantém apenas a variante promovida.
 
-Histórico da implementação anterior: a variante 2 do protótipo de recorte com alças auxiliares foi promovida. A dinâmica das laterais foi ajustada naquela promoção.
+## Régua com lupa
 
-## Comportamento aprovado
+Na Simulação, escolha SAC ou PRICE junto da primeira parcela. No PRICE, o seletor ao lado define a estratégia para a comparação. **Estudo**, **Adicionar** e **Comparar** ficam na mesma linha. Para dar um nome à versão, abra **Nome e preferências**.
 
-A barra simples altera o valor dentro da faixa atual. A alça Foco altera somente a faixa, com prévia durante o arraste e aplicação ao soltar:
+A régua começa com o passo do meio. Arraste para a esquerda para aumentar o valor ou para a direita para diminuir. As setas do teclado também movem um traço. Trocar de passo não altera o valor.
 
-- Em imóvel e entrada, soltar Foco a até 28 px do centro do puxador enquadra R$ 100 mil abaixo e R$ 100 mil acima do valor atual. Esse modo tem prioridade sobre o recorte direcional, inclusive quando o puxador está numa extremidade. A prévia destaca o puxador e mostra os limites.
-- Fora dessa proximidade, acima do valor atual: mantém o mínimo e corta o máximo no ponto escolhido.
-- Fora dessa proximidade, abaixo do valor atual: mantém o máximo e corta o mínimo no ponto escolhido.
-- Juros e prazo continuam apenas com o recorte direcional; no empate, cortam o máximo. Todo recorte inclui o valor da simulação e respeita a largura mínima.
-- Fora à esquerda: restaura o mínimo para zero, mantendo o máximo. Quando o campo exige um mínimo maior, como a entrada automática de 20% ou o prazo de um ano, usa esse mínimo permitido.
-- Fora à direita: dobra o limite máximo, mantendo o mínimo. Limites financeiros podem impedir a duplicação completa.
-- Fora da barra e sem extrapolar as laterais: cancela sem mudar a faixa.
+| Campo | Valores por traço | Largura inicial do ajuste fino |
+| --- | --- | --- |
+| Imóvel e entrada | R$ 100.000, R$ 10.000 ou R$ 1.000 | R$ 20.000 |
+| Juros | 1, 0,1 ou 0,01 ponto percentual | 2 pontos percentuais |
+| Prazo | 5, 2 ou 1 ano | 20 anos |
 
-Exemplo: faixa de R$ 750 mil a R$ 1,25 milhão. Puxar à direita resulta em R$ 750 mil a R$ 2,5 milhões. Puxar à esquerda depois resulta em R$ 0 a R$ 2,5 milhões. O imóvel não muda.
+**Ajuste fino** troca a régua pela barra. **Aproximar** reduz a largura pela metade e **Afastar** a dobra, sem mudar o valor. A barra respeita os limites do campo e fica centralizada quando possível. Os botões abaixo ajustam um passo ou centralizam a barra. O passo diminui com a faixa até R$ 1, 0,01 ponto percentual ou 1 ano. Mover a régua reposiciona essa faixa sem perder o zoom.
 
-O enquadramento de ± R$ 100 mil respeita zero, a entrada mínima automática e o limite disponível. Os extremos são alinhados para fora aos ticks monetários. Como usa uma janela fixa, pode ampliar uma faixa que já seja menor que essa janela, sem alterar o valor da simulação.
-
-O botão Resetar faixa aplica o padrão salvo para o campo selecionado, sem mudar o valor. Na ausência de preferência, usa o padrão do aplicativo: imóvel de R$ 0 a R$ 2 milhões, entrada de R$ 0 a R$ 800 mil, juros de 0% a 20% e prazo de 1 a 40 anos. A faixa aplicada inclui o valor atual e respeita os limites financeiros e os ticks, mas essa adaptação nunca modifica o padrão salvo.
-
-O gesto sempre calcula a prévia a partir da faixa inicial. Movimentos repetidos antes de soltar não duplicam o máximo várias vezes. É preciso deslocar pelo menos 8 px; um toque na alça não altera valores.
+O campo aceita digitação em formato brasileiro, inclusive centavos. Enter ou sair do campo confirma o valor. **Restaurar escala** volta ao traço intermediário e aplica a faixa salva ou, na ausência dela, a largura inicial.
 
 ## Minha faixa
 
 Cada campo tem um painel recolhido com sua faixa padrão. Existem somente três comandos que escrevem essa preferência:
 
-1. Salvar faixa atual como padrão: copia os limites em uso, uma única vez. O atalho Salvar faixa atual fica logo abaixo dos limites da barra, antes do trio Salvar padrão, Foco e Resetar faixa. Usa o mesmo salvamento de Minha faixa, sem abrir o painel, e mostra sucesso ou erro no próprio local.
+1. Salvar faixa atual como padrão: copia os limites em uso no ajuste fino.
 2. Editar limites e Salvar: valida os dois valores e guarda o novo padrão.
 3. Restaurar padrão do aplicativo: remove a personalização daquele campo, sem afetar os demais.
 
-Salvar ou restaurar não altera a faixa em uso. Resetar faixa a aplica explicitamente. Digitar, perder foco, cancelar, fechar o painel, fazer crop ou expandir não grava preferências. Mudar de campo descarta a edição ainda não salva.
+Salvar ou restaurar não altera a faixa em uso. **Restaurar escala** aplica o padrão explicitamente. Digitar, mover a régua e ajustar o zoom não grava preferências. Mudar de campo descarta a edição ainda não salva.
 
 As preferências ficam em `localStorage`, na chave `muda.financing.rangePreferences.v1`. Somente campos personalizados são armazenados. A próxima sessão inicia com essas faixas; não há retomada automática da última simulação. Se o valor inicial estiver fora da preferência, a barra inclui o valor sem alterar a configuração salva. O painel explica os limites que serão aplicados.
 
@@ -56,18 +50,16 @@ A interface informa que o salvamento é local a este navegador. Não há sincron
 
 ## Valores padrão por campo
 
-Salvar padrão fica à esquerda do Foco original; Resetar faixa fica à direita. A variante 7, Trio central, foi escolhida para imóvel, entrada, juros e prazo. Os dois botões laterais têm a mesma largura e 48 px de altura, com menos destaque. Foco mantém a alça com pontos, 88 px de largura, 56 px de altura e o gesto original. A ordem de teclado segue Salvar, Foco, Resetar.
-
-Salvar padrão salva somente o valor confirmado do campo selecionado. Não salva a simulação inteira, a faixa, o sistema de amortização, a política de entrada mínima nem as configurações de FGTS.
+Em **Nome e preferências**, Salvar padrão salva somente o valor confirmado do campo selecionado. Não salva a simulação inteira, a faixa, o sistema de amortização, a política de entrada mínima nem as configurações de FGTS.
 
 - A próxima abertura da calculadora usa os campos salvos; os demais mantêm os valores originais do aplicativo. Mudar de campo, trocar de ambiente ou carregar estudo não reaplica os padrões.
 - Os valores ficam em `localStorage`, na chave `muda.financing.valuePreferences.v1`, separados de estudos e faixas. A entrada é um valor em reais, não um percentual. O prazo é armazenado em meses e exibido em anos.
-- Salvar não altera a simulação ou a faixa atual. Digitar, perder foco, usar a barra, Foco ou Resetar faixa não salva valores automaticamente.
+- Salvar não altera a simulação ou a faixa atual. Digitar, perder foco, usar a barra, a régua ou Restaurar escala não salva valores automaticamente.
 - O controle mostra o valor padrão salvo e permite Remover padrão somente daquele campo. Remover não muda o valor atual; na próxima abertura volta a usar o valor original do aplicativo.
 - Na abertura, a entrada respeita o valor inicial do imóvel. Se o padrão de entrada for maior, apenas o valor aplicado é limitado; a preferência salva permanece intacta. A faixa se adapta para incluir os valores iniciais sem sobrescrever os limites salvos.
 - Falhas de armazenamento exibem erro e preservam o padrão anterior. Dados inválidos são ignorados sem gravação automática. Salvar e remover leem a configuração mais recente para preservar outros campos salvos por outra aba.
 
-### Verificação dos valores padrão
+### Histórico de verificação dos valores padrão com a antiga alça Foco
 
 - Doze testes em `financingValuePreferences.test.ts` cobrem armazenamento individual, unidades, zero, precisão, limites, dados corrompidos, falhas de armazenamento, mesclagem e independência de estudos e faixas. A suíte completa aprovou 125 testes; TypeScript e build passaram. `FinancingRangeActions.test.ts` cobre a ordem dos comandos, a identidade do Foco e a separação entre ação de salvar e detalhes da preferência.
 - No navegador, salvar os quatro campos e recarregar preservou apenas os valores escolhidos. Carregar estudo com juros diferentes não mudou o padrão. Remover o padrão dos juros manteve o valor atual e restaurou o valor original na abertura seguinte.
@@ -77,11 +69,8 @@ Salvar padrão salva somente o valor confirmado do campo selecionado. Não salva
 
 ## Campos e acessibilidade
 
-- Imóvel e entrada: passos de R$ 1.000; juros: 0,1 ponto percentual; prazo: um ano.
-- Valores em formato brasileiro, com digitação incompleta mantida local até Enter ou perda de foco.
-- Barra com área de toque de 64 px; alça com altura mínima de 56 px. A barra permite rolagem vertical; somente a alça captura o gesto.
-- No teclado, a barra aceita setas, PageUp/PageDown e Home/End. Na alça, esquerda/direita escolhem o ponto; − restaura mínimo; + prepara máximo em dobro; Enter aplica; Escape cancela.
-- Soltar ou perder captura encerra o gesto. Mudar de campo ou alterar a simulação cancela qualquer prévia anterior.
+- A régua permite rolagem vertical da página. Cancelar o gesto restaura o valor inicial.
+- A barra aceita setas, PageUp/PageDown e Home/End. Os botões de passo permitem ajustes sem arrastar.
 
 O painel principal, os detalhes, os estudos e a comparação usam a mesma largura do contêiner da workspace, limitada a 680 px. O painel principal não tem um limite próprio menor no desktop. As bordas foram conferidas no navegador em 320, 390, 700 e 1280 px.
 
@@ -91,7 +80,7 @@ O último sistema de amortização escolhido fica separado dos valores padrão e
 
 ## Investir e aba inicial
 
-Investir usa os mesmos controles de slider, Foco e preferências, com quatro botões seletores e um único campo de apoio. As preferências de Investir são independentes das de Financiar. A aplicação lembra a última aba selecionada, incluindo Investir e Comparar. Regras, unidades, armazenamento e validação estão em [InvestmentProjection.md](InvestmentProjection.md).
+Investir mantém a barra com a alça Foco e as preferências próprias, com quatro botões seletores e um único campo de apoio. As preferências de Investir são independentes das de Financiar. A aplicação lembra a última aba selecionada, incluindo Investir e Comparar. Regras, unidades, armazenamento e validação estão em [InvestmentProjection.md](InvestmentProjection.md).
 
 ## Comparação atual
 
@@ -158,7 +147,8 @@ O motor corrigido fornece `differenceSchedule`, mas a tabela anual existente ain
 
 ## Implementação
 
-- `FinancingRangeControl.tsx` e `.css`: barra, alça, zonas de soltura, prévia e captura do ponteiro.
+- `FinancingAdjustment.tsx` e `.css`: régua, barra de ajuste fino e zoom de Simulação.
+- `FinancingRangeControl.tsx` e `.css`: barra e alça Foco de Investir.
 - `FinancingRangePreferences.tsx` e `.css`: painel Minha faixa, edição manual e comandos de salvamento/restauração.
 - `financingRangePreferences.ts`: validação, leitura versionada e gravação explícita dos padrões de faixa por campo.
 - `financingValuePreferences.ts`: valores originais, preferências individuais de valor e resolução dos valores iniciais da workspace.
@@ -181,13 +171,13 @@ O motor corrigido fornece `differenceSchedule`, mas a tabela anual existente ain
 
 O menu bidimensional anterior, o seletor de protótipos e as variantes descartadas não fazem parte da interface principal.
 
-## Fonte do protótipo
+## Fonte do protótipo anterior (Foco)
 
 Branch local `prototype/financing-focus-drop`, commit `6da870282ace81076d9a5ea28363bd62dc10725d`.
 
 Ela preserva as quatro variantes e o histórico de avaliação antes da promoção. A regra assimétrica das laterais está implementada na versão principal.
 
-## Verificação
+## Verificação histórica do Foco
 
 - 96 testes de controles, gestos, recorte, reset, preferências, projeções e FGTS; TypeScript e build de produção passaram.
 - Navegador em 320, 390 e 1280 px, com os quatro campos sem overflow horizontal.
